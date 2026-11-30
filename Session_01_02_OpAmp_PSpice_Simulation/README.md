@@ -30,7 +30,7 @@ Session 1 & Session 2 の **PSpice 9.1 回路図・1クリック共有パック�
 ### 3. スナバ回路（$R_6, C_6$）および汎用オペアンプ（$\mu\text{A741}$）の周波数特性比較
 ![R6C6 and uA741 Bode](./Figures/03_r6c6_and_ua741_bode.png)
 
-### 4. 各周波数（$5\text{ Hz}, 1\text{ kHz}, 50\text{ kHz}$）における時間領域（過渡解析）波形
+### 4. 各周波数（$1\text{ Hz}, 1\text{ kHz}, 10\text{ kHz}$）における時間領域（過渡解析）波形
 ![Transient Frequencies](./Figures/04_transient_frequencies.png)
 
 ### 5. 大振幅入力時のクリッピング波形と負荷消費電力
