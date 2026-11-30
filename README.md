@@ -10,7 +10,7 @@
 | :--- | :--- | :--- |
 | **[`Docs_Japanese_Guides/`](./Docs_Japanese_Guides/)** | **共通講義資料・回路解説** | ✅ **完成**<br>・[オペアンプ基礎理論と応用 日本語完全解説PDF（全9ページ）](./Docs_Japanese_Guides/OperationalAmplifier2026_日本語解説.pdf)<br>・[単電源アンプ回路図 `M98TDA2050-04` 日本語完全図解PDF（全2ページ）](./Docs_Japanese_Guides/TDA2050_単電源回路_M98TDA2050-04_日本語解説.pdf) |
 | **[`Session_01_02_OpAmp_PSpice_Simulation/`](./Session_01_02_OpAmp_PSpice_Simulation/)** | **Session 1 & 2**<br>（Week 8–10） | ✅ **完成**<br>・[友達共有用 1クリックPSpiceセットアップZIP (`TDA2050_PSpice_Share.zip`)](./Session_01_02_OpAmp_PSpice_Simulation/TDA2050_PSpice_Share.zip)<br>・[PSpice 9.1 回路図（`.sch`）＆ネットリスト一式](./Session_01_02_OpAmp_PSpice_Simulation/PSpice_Models/)<br>・[Session 1 & 2 実験ノート（Logbook）](./Session_01_02_OpAmp_PSpice_Simulation/ECE_Session1_Session2_Logbook.md)<br>・[Excelデータ＆グラフ集](./Session_01_02_OpAmp_PSpice_Simulation/ECE_Session1_Session2_Results.xlsx) ＆ [プロット画像（6枚）](./Session_01_02_OpAmp_PSpice_Simulation/Figures/) |
-| **[`Session_03_Breadboard_Testing/`](./Session_03_Breadboard_Testing/)** | **Session 3**<br>（Week 11） | 🔜 **次回追加予定**<br>・ブレッドボード仮組み・$6.8\,\Omega$ パワー抵抗負荷でのDCオフセット測定・$1\text{ kHz}$ 入出力波形と発熱考察 |
+| **[`Session_03_Breadboard_Testing/`](./Session_03_Breadboard_Testing/)** | **Session 3**<br>（Week 11） | **実験準備**<br>・ブレッドボード組み立て、DC測定、1 kHzの波形確認、測定ログ欄、Session 1・2の比較資料 |
 | **[`Session_04_05_PCB_and_Speaker_Test/`](./Session_04_05_PCB_and_Speaker_Test/)** | **Session 4 & 5**<br>（Week 12–13） | 🔜 **順次追加予定**<br>・MATLABテスト波形生成（`sweep.m`）・プリント基板（PCB）実装・ヒートシンク装着・スピーカー実音楽再生テスト |
 | **[`Session_06_08_Power_Supply_LM317/`](./Session_06_08_Power_Supply_LM317/)** | **Session 6, 7 & 8**<br>（Week 14–15） | 🔜 **順次追加予定**<br>・LM317 / LM117 リニア電源回路（トランス・整流回路・ダーリントンBJT制御）のPSpiceモデル・熱設計・アンプとの最終統合 |
 
