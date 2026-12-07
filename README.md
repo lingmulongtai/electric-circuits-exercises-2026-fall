@@ -13,6 +13,7 @@
 | **[`Session_03_Breadboard_Testing/`](./Session_03_Breadboard_Testing/)** | **Session 3**<br>（Week 11） | **実験準備**<br>・ブレッドボード組み立て、DC測定、1 kHzの波形確認、測定ログ欄、Session 1・2の比較資料 |
 | **[`Session_04_05_PCB_and_Speaker_Test/`](./Session_04_05_PCB_and_Speaker_Test/)** | **Session 4 & 5**<br>（Week 12–13） | ✅ **Session 4 準備・解析完了**（Session 5 順次追加）<br>・[Session 4 ログブック＆測定ガイド](./Session_04_05_PCB_and_Speaker_Test/ECE_Session4_Logbook.md)<br>・[MATLAB スクリプト群](./Session_04_05_PCB_and_Speaker_Test/MATLAB/) ＆ [生成済みテスト WAV 音源（9種）](./Session_04_05_PCB_and_Speaker_Test/Audio_Waveforms/)<br>・[解析・比較シミュレーション図（4枚）](./Session_04_05_PCB_and_Speaker_Test/Figures/)（10–15 V 電源変化・複合波・−3 dB 帯域幅） |
 | **[`Session_06_08_Power_Supply_LM317/`](./Session_06_08_Power_Supply_LM317/)** | **Session 6, 7 & 8**<br>（Week 14–15） | 🔜 **順次追加予定**<br>・LM317 / LM117 リニア電源回路（トランス・整流回路・ダーリントンBJT制御）のPSpiceモデル・熱設計・アンプとの最終統合 |
+| **[`Final_Report/`](./Final_Report/)** | **最終レポート**<br>（Short Report, 20%） | 📝 **ドラフト作成済み（実測待ち）**<br>・[最終レポート英語ドラフト（Word `.docx`）](./Final_Report/ECE_2026_Final_Report_Draft.docx)<br>・[最終レポート Markdown 原本](./Final_Report/ECE_2026_Final_Report_Draft.md) ＆ [Word 再生成スクリプト](./Final_Report/build_report_docx.py) |
 
 ---
 
