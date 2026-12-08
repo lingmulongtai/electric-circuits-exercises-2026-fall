@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ECE English Quiz Trainer (Intro – Session 4)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card2: #263348;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --bad: #ef4444;
+      --warn: #f59e0b;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 18px;
+    }
+    .wrap { max-width: 820px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px;
+    }
+    h1 { font-size: 1.3rem; margin: 0; color: var(--accent); }
+    .sub { font-size: 0.85rem; color: var(--muted); }
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center;
+    }
+    button, select {
+      background: var(--card2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 13px; border-radius: 8px; font-size: 0.9rem; cursor: pointer;
+    }
+    button:hover, select:hover { border-color: var(--accent); }
+    button.active { background: var(--accent); color: #0f172a; font-weight: 700; border-color: var(--accent); }
+    button.warn-btn { border-color: var(--warn); color: var(--warn); }
+    button.warn-btn.flagged { background: var(--warn); color: #0f172a; font-weight: 700; }
+    .stats {
+      display: flex; gap: 14px; font-size: 0.85rem; color: var(--muted); margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px; box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+    }
+    .badge {
+      display: inline-block; font-size: 0.75rem; padding: 3px 9px; border-radius: 999px;
+      background: rgba(56,189,248,0.16); color: var(--accent); margin-bottom: 10px; font-weight: 600;
+    }
+    .q-en { font-size: 1.15rem; font-weight: 700; margin: 4px 0 8px; }
+    .q-ja { font-size: 0.9rem; color: var(--muted); margin-bottom: 14px; display: none; }
+    .q-ja.show { display: block; }
+    .choices { display: grid; gap: 10px; margin-top: 10px; }
+    .choice {
+      text-align: left; padding: 12px 14px; border-radius: 9px;
+      background: var(--card2); border: 1px solid var(--border); color: var(--text);
+      font-size: 0.94rem; cursor: pointer; transition: 0.15s;
+    }
+    .choice:hover:not(:disabled) { border-color: var(--accent); }
+    .choice.correct { border-color: var(--ok); background: rgba(34,197,94,0.18); }
+    .choice.wrong { border-color: var(--bad); background: rgba(239,68,68,0.18); }
+    .answer-box {
+      margin-top: 16px; padding: 14px; border-radius: 9px;
+      background: rgba(56,189,248,0.09); border-left: 4px solid var(--accent);
+      display: none;
+    }
+    .answer-box.show { display: block; }
+    .answer-box h3 { margin: 0 0 6px; font-size: 0.9rem; color: var(--accent); }
+    .kw { margin-top: 8px; font-size: 0.85rem; color: var(--muted); }
+    .kw span {
+      display: inline-block; background: var(--card2); border: 1px solid var(--border);
+      padding: 2px 8px; border-radius: 6px; margin: 2px 4px 2px 0; color: var(--text);
+    }
+    .nav {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 16px; gap: 8px; flex-wrap: wrap;
+    }
+    textarea {
+      width: 100%; min-height: 76px; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+      font-family: inherit; font-size: 0.94rem; margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>ECE English Quiz Trainer</h1>
+        <div class="sub">Electric Circuits Exercises (Intro – Session 4) · 25 Questions</div>
+      </div>
+      <div class="controls" style="margin:0;">
+        <button id="btnMC" class="active" onclick="setMode('mc')">4-Choice Quiz</button>
+        <button id="btnFC" onclick="setMode('fc')">Flashcard / Speaking</button>
+      </div>
+    </header>
+
+    <div class="controls">
+      <select id="filterSel" onchange="applyFilter()">
+        <option value="all">All Topics (25)</option>
+        <option value="Intro">Intro: Op-Amp & Filters</option>
+        <option value="Session 1">Session 1: Speaker & Capacitors</option>
+        <option value="Session 2 AC">Session 2: AC Analysis</option>
+        <option value="Session 2-3">Session 2–3: Transient & Lab</option>
+        <option value="Session 4">Session 4: MATLAB, Vs & Bandwidth</option>
+        <option value="flagged">Flagged for Review Only</option>
+      </select>
+      <button onclick="shuffleDeck()">Shuffle</button>
+      <button onclick="toggleJa()">Toggle JP Hint</button>
+      <button id="btnFlag" class="warn-btn" onclick="toggleFlag()">★ Mark Review</button>
+    </div>
+
+    <div class="stats">
+      <span id="statPos">Question 1 / 25</span>
+      <span id="statScore">Score: 0 / 0</span>
+      <span id="statFlag">Flagged: 0</span>
+    </div>
+
+    <div class="card">
+      <div class="badge" id="qTopic">Topic</div>
+      <div class="q-en" id="qEn"></div>
+      <div class="q-ja" id="qJa"></div>
+
+      <div id="mcArea" class="choices"></div>
+
+      <div id="fcArea" style="display:none;">
+        <textarea id="userAns" placeholder="Try typing or speaking your English answer first, then click 'Show Model Answer'..."></textarea>
+        <div style="margin-top:10px;">
+          <button class="active" onclick="revealAnswer()">Show Model Answer</button>
+        </div>
+      </div>
+
+      <div id="ansBox" class="answer-box">
+        <h3>Model English Answer</h3>
+        <div id="ansText"></div>
+        <div class="kw" id="kwBox"></div>
+      </div>
+
+      <div class="nav">
+        <button onclick="prevQ()">← Prev</button>
+        <button onclick="nextQ()">Next →</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const QUESTIONS = [
+  {
+    id: 1, topic: "Intro",
+    en: "What is a 'virtual short' in an op-amp circuit?",
+    ja: "オペアンプ回路における『仮想短絡（virtual short）』とは何ですか？",
+    ans: "With negative feedback in the linear (unsaturated) region, the open-loop gain is huge, so the voltage difference between the non-inverting and inverting inputs is practically zero (V+ ≈ V-).",
+    kw: ["negative feedback", "linear region", "V+ ≈ V-", "high open-loop gain"],
+    choices: [
+      "With negative feedback in the linear region, V+ ≈ V- because open-loop gain is very large.",
+      "The two input pins are physically soldered together with a wire.",
+      "The output pin is shorted directly to ground through a capacitor.",
+      "The power supply rails +Vs and GND are connected together."
+    ],
+    correct: 0
+  },
+  {
+    id: 2, topic: "Intro",
+    en: "What happens at the cutoff (corner) frequency fc = 1/(2πRC) of a 1st-order RC filter?",
+    ja: "1次RCフィルタの遮断周波数 fc = 1/(2πRC) では何が起きますか？",
+    ans: "The output amplitude drops to 1/√2 ≈ 0.707 of the passband value (-3 dB), and the phase shift is ±45° (+45° for HPF, -45° for LPF).",
+    kw: ["1/√2 (0.707)", "-3 dB", "±45° phase shift"],
+    choices: [
+      "The output drops to 0.707 of passband amplitude (-3 dB) with a ±45° phase shift.",
+      "The output drops to 0 V completely with a 180° phase shift.",
+      "The output doubles (+6 dB) due to resonance.",
+      "The capacitor behaves as an ideal short circuit with 0° phase shift."
+    ],
+    correct: 0
+  },
+  {
+    id: 3, topic: "Session 1",
+    en: "How does a dynamic loudspeaker physically produce sound?",
+    ja: "ダイナミックスピーカーが物理的に音を出す仕組みは？",
+    ans: "AC audio current in the voice coil interacts with the permanent magnet's magnetic field, producing a Lorentz force (F = B·l·i) that moves the cone back and forth to create air pressure waves.",
+    kw: ["voice coil", "permanent magnet", "Lorentz force (F=Bli)", "cone / pressure waves"],
+    choices: [
+      "AC current in the voice coil creates a Lorentz force in a magnetic field, moving the cone to make pressure waves.",
+      "DC current heats the voice coil so expanding hot air produces sound.",
+      "A piezoelectric crystal vibrates directly from the 50 Hz AC mains.",
+      "Electrostatic sparks jump across the speaker terminals."
+    ],
+    correct: 0
+  },
+  {
+    id: 4, topic: "Session 1",
+    en: "How is a speaker modeled electrically in reality vs. in our basic PSpice simulation?",
+    ja: "スピーカーの実際の電気的等価モデルと、基本シミュレーションでの近似は？",
+    ans: "In reality it is an inductive, frequency-dependent load (coil resistance Re + inductance Le + mechanical resonance). In basic simulations we approximate it as a pure 8 Ω resistor.",
+    kw: ["inductive load", "Re and Le", "mechanical resonance", "8 Ω resistor"],
+    choices: [
+      "Real: resistive + inductive (Re, Le) with mechanical resonance; Simulation: pure 8 Ω resistor.",
+      "Real: pure capacitor; Simulation: ideal open circuit.",
+      "Real: pure 8 Ω resistor at all frequencies; Simulation: 10 kΩ inductor.",
+      "Real: ideal voltage source; Simulation: diode bridge."
+    ],
+    correct: 0
+  },
+  {
+    id: 5, topic: "Session 1",
+    en: "What is the typical human audible frequency range?",
+    ja: "人間の可聴周波数帯域はおよそ何Hzから何Hzですか？",
+    ans: "Approximately 20 Hz to 20 kHz.",
+    kw: ["20 Hz", "20 kHz"],
+    choices: ["20 Hz to 20 kHz", "1 Hz to 1 kHz", "200 Hz to 5 kHz", "20 kHz to 200 kHz"],
+    correct: 0
+  },
+  {
+    id: 6, topic: "Session 1",
+    en: "Why is a 100 nF ceramic capacitor (C5) connected in parallel with a 1 mF electrolytic capacitor (C3)?",
+    ja: "1 mF の電解コンデンサに 100 nF のセラミックコンデンサを並列にする理由は？",
+    ans: "For wideband supply decoupling: C3 handles low-frequency current surges but has high ESL (becomes inductive at high frequency), while low-ESL C5 shunts high-frequency noise to GND and prevents oscillation.",
+    kw: ["wideband decoupling", "high ESL in electrolytic", "low ESL ceramic", "prevent oscillation"],
+    choices: [
+      "Wideband decoupling: C3 handles low frequencies, while low-ESL C5 shunts high-frequency noise where C3 becomes inductive.",
+      "To increase total capacitance accurately from 1.0 mF to 1.0001 mF.",
+      "To double the maximum voltage rating of the power supply.",
+      "Because C3 only works for positive voltages and C5 only works for negative voltages."
+    ],
+    correct: 0
+  },
+  {
+    id: 7, topic: "Session 1",
+    en: "Which capacitor technologies are used in our TDA2050 circuit and why?",
+    ja: "回路で使われるコンデンサの種類（電解・セラミック・フィルム）と用途は？",
+    ans: "Electrolytic for large values (C2, C3, C4, C7; polarized, high ESL), ceramic for low-ESL high-frequency decoupling (C5), and film for stable, low-distortion signal/Zobel paths (C1, C6).",
+    kw: ["electrolytic (large C, polarized)", "ceramic (low ESL)", "film (stable, low distortion)"],
+    choices: [
+      "Electrolytic for high capacitance (C2,C3,C4,C7), ceramic for HF decoupling (C5), film for low-distortion/Zobel (C1,C6).",
+      "Only ceramic capacitors are used because electrolytic capacitors cannot exceed 1 nF.",
+      "Only film capacitors are used because they are polarized.",
+      "Electrolytic for 100 nF high-frequency bypass and ceramic for 1000 µF bulk storage."
+    ],
+    correct: 0
+  },
+  {
+    id: 8, topic: "Session 2 AC",
+    en: "What forms the input high-pass filter, and what is its cutoff frequency?",
+    ja: "入力ハイパスフィルタを構成する部品と遮断周波数は？",
+    ans: "C1 (2.2 µF) and R3 (22 kΩ) form a 1st-order HPF (with C2 AC-grounding V_BIAS). Its cutoff frequency is fc = 1/(2π·22k·2.2µ) ≈ 3.29 Hz (PSpice: 3.37 Hz).",
+    kw: ["C1 (2.2 µF)", "R3 (22 kΩ)", "3.3 Hz", "DC blocking"],
+    choices: [
+      "C1 (2.2 µF) and R3 (22 kΩ), giving fc ≈ 3.3 Hz.",
+      "C7 (1000 µF) and R5 (22 kΩ), giving fc ≈ 20 kHz.",
+      "R6 (2.2 Ω) and C6 (0.47 µF), giving fc ≈ 154 kHz.",
+      "R1 and R2 alone, giving fc ≈ 1 kHz."
+    ],
+    correct: 0
+  },
+  {
+    id: 9, topic: "Session 2 AC",
+    en: "Applying the superposition principle, how do C3 and C5 influence the input signal V(INP)/V(VIN)?",
+    ja: "重ね合わせの理より、C3 と C5 は入力信号の伝達特性にどう影響しますか？",
+    ans: "Turning off the ideal DC supply shorts +Vs to GND, so C3 and C5 are in parallel with a short and have no effect on V(INP)/V(VIN). With a real noisy supply, they shunt supply ripple to ground.",
+    kw: ["superposition", "short ideal Vs to GND", "no effect on ideal input signal", "shunts real supply ripple"],
+    choices: [
+      "With an ideal Vs shorted to GND, C3 and C5 have no effect on V(INP)/V(VIN); in reality they shunt supply ripple.",
+      "They cut the input signal in half across all audio frequencies.",
+      "They act as a low-pass filter at 20 Hz on the input pin.",
+      "They set the closed-loop gain of the amplifier to 33.3."
+    ],
+    correct: 0
+  },
+  {
+    id: 10, topic: "Session 2 AC",
+    en: "What is the effect of removing capacitor C2 (100 µF)?",
+    ja: "コンデンサ C2（100 µF）を外すとどのような影響がありますか？",
+    ans: "Input resistance increases from 22 kΩ to 33 kΩ (lowering input fc from 3.37 Hz to 2.20 Hz), and Supply Voltage Rejection (SVR) degrades drastically—100 Hz supply hum at the speaker increases by >50 dB.",
+    kw: ["Reff = 33 kΩ", "fc drops to 2.2 Hz", "SVR degrades >50 dB", "supply hum"],
+    choices: [
+      "Input fc drops slightly (3.37 → 2.20 Hz), and supply ripple rejection (SVR) degrades by >50 dB.",
+      "The amplifier output immediately saturates to +15 V.",
+      "The closed-loop gain increases from 30 dB to 80 dB.",
+      "The speaker receives 7.5 V DC."
+    ],
+    correct: 0
+  },
+  {
+    id: 11, topic: "Session 2 AC",
+    en: "What is the nominal midband (flat-gain) voltage gain of our TDA2050 amplifier?",
+    ja: "TDA2050 アンプの通過帯域（平坦領域）の公称電圧利得は？",
+    ans: "G = 1 + R5/R4 = 1 + 22 kΩ / 680 Ω ≈ 33.35 V/V (30.46 dB; PSpice: 33.24 V/V = 30.43 dB).",
+    kw: ["1 + R5/R4", "33.35 V/V", "30.46 dB"],
+    choices: [
+      "1 + R5/R4 ≈ 33.35 V/V (30.46 dB)",
+      "R5/R4 ≈ 10 V/V (20 dB)",
+      "1 V/V (0 dB)",
+      "10,000 V/V (80 dB)"
+    ],
+    correct: 0
+  },
+  {
+    id: 12, topic: "Session 2 AC",
+    en: "What is the DC gain of the amplifier, and what happens if C4 is shorted or left open?",
+    ja: "直流利得はいくつか？また C4 を短絡・開放するとどうなりますか？",
+    ans: "Normal DC gain is 1 V/V (0 dB) because C4 is open at DC, keeping Pin 4 at Vs/2. Shorting C4 amplifies the 7.5 V bias by 33.35×, causing hard DC saturation (+13.45 V). Opening C4 makes gain = 1 (0 dB) at all frequencies.",
+    kw: ["DC gain = 1 (0 dB)", "shorted → DC saturation", "open → unity gain at all f"],
+    choices: [
+      "DC gain = 1 (0 dB). Shorting C4 causes DC saturation (+13.45 V); opening C4 gives 0 dB gain at all frequencies.",
+      "DC gain = 33.3. Shorting C4 improves bass response; opening C4 increases gain to 80 dB.",
+      "DC gain = 0. Removing C4 has no effect on DC or AC operation.",
+      "DC gain = -33.3. Shorting C4 turns the circuit into an oscillator."
+    ],
+    correct: 0
+  },
+  {
+    id: 13, topic: "Session 2 AC",
+    en: "What is the role of the R6C6 network (2.2 Ω and 0.47 µF) at the output?",
+    ja: "出力段の R6C6 フィルタ（ゾベルネットワーク）の役割は？",
+    ans: "It is a Zobel (Boucherot) network (fz ≈ 154 kHz). It keeps the load resistive at high frequencies where the speaker voice coil becomes inductive, preventing high-frequency parasitic oscillation.",
+    kw: ["Zobel network", "154 kHz", "resistive load at HF", "prevent oscillation"],
+    choices: [
+      "Zobel network: provides a resistive load at high frequencies to prevent oscillation with an inductive speaker.",
+      "Blocks DC offset from reaching the speaker.",
+      "Sets the midband gain to 30.46 dB.",
+      "Filters out 50 Hz / 60 Hz mains hum."
+    ],
+    correct: 0
+  },
+  {
+    id: 14, topic: "Session 2 AC",
+    en: "What is the best way to provide a volume control for the user, and why not vary R5?",
+    ja: "音量調節を実装する最適な方法と、R5 を可変抵抗にしない理由は？",
+    ans: "Insert an audio-taper (logarithmic) potentiometer as a voltage divider at the input before C1. Varying R5 risks dropping gain below the TDA2050's 24 dB stability minimum (oscillation) and cannot mute to zero.",
+    kw: ["input potentiometer before C1", "audio-taper / log", "min stable gain 24 dB", "cannot mute"],
+    choices: [
+      "Use a logarithmic potentiometer before C1; varying R5 risks oscillation below 24 dB gain and cannot mute to zero.",
+      "Place a potentiometer in series with the 8 Ω speaker.",
+      "Vary the power supply voltage Vs from 0 V to 15 V.",
+      "Remove C4 to reduce the volume smoothly."
+    ],
+    correct: 0
+  },
+  {
+    id: 15, topic: "Session 2 AC",
+    en: "When replacing TDA2050 with µA741 (RL = 10 kΩ), how does AC behavior change and what does R6C6 do?",
+    ja: "µA741（RL=10 kΩ）に替えたときの周波数特性の変化と R6C6 の影響は？",
+    ans: "µA741 has lower GBWP (~1 MHz), cutting fH from ~80 kHz to ~30 kHz. Its high output resistance (~150 Ω) interacts with C6 (0.47 µF) to create an extra pole, reducing phase margin and causing a +5.5 dB resonant peak near 10–12 kHz.",
+    kw: ["lower GBWP (~1 MHz)", "high Rout (~150 Ω)", "extra pole", "+5.5 dB resonant peak"],
+    choices: [
+      "Lower GBWP cuts fH to ~30 kHz, and µA741's high Rout (~150 Ω) + C6 causes a +5.5 dB resonant peak near 10–12 kHz.",
+      "Bandwidth expands to 10 MHz and R6C6 makes the gain completely flat.",
+      "Midband gain drops to 0 dB because µA741 has no negative feedback.",
+      "R6C6 eliminates all distortion and doubles the output current."
+    ],
+    correct: 0
+  },
+  {
+    id: 16, topic: "Session 2 AC",
+    en: "What are the two roles of capacitor C7 (1000 µF)?",
+    ja: "出力コンデンサ C7（1000 µF）の2つの役割は？",
+    ans: "1) Blocks the Vs/2 DC offset so no DC current heats or offsets the speaker cone. 2) Forms the output high-pass filter with RL (fc = 1/(2π·RL·C7) ≈ 19.9 Hz at 8 Ω, 23.4 Hz at 6.8 Ω).",
+    kw: ["blocks Vs/2 DC offset", "protects speaker", "output HPF (~20 Hz)"],
+    choices: [
+      "Blocks the Vs/2 DC offset from the speaker and forms the output HPF (~20 Hz with 8 Ω).",
+      "Sets the midband voltage gain and prevents RF oscillation.",
+      "Smooths the DC power supply rail +Vs.",
+      "Creates the +7.5 V mid-supply bias voltage."
+    ],
+    correct: 0
+  },
+  {
+    id: 17, topic: "Session 2-3",
+    en: "With Vs = 15 V and no input signal, what DC voltages do you expect at V_BIAS, Pin 1, Pin 2, Pin 4, and across the load?",
+    ja: "Vs=15 V・無信号時、V_BIAS・Pin 1/2/4・負荷両端の DC 電圧はそれぞれいくつ？",
+    ans: "V_BIAS, Pin 1, Pin 2, and Pin 4 (before C7) are all about +7.5 V (= Vs/2). Across the load resistor (after C7), the DC voltage is 0 V.",
+    kw: ["+7.5 V (Vs/2)", "Pin 4 before C7 = 7.5 V", "load after C7 = 0 V"],
+    choices: [
+      "V_BIAS, Pin 1, Pin 2, Pin 4 ≈ +7.5 V (Vs/2); across load (after C7) ≈ 0 V.",
+      "All nodes including the load resistor are at +7.5 V.",
+      "Pin 1 and Pin 2 are at 0 V; Pin 4 and load are at +15 V.",
+      "All nodes are at 0 V when there is no input signal."
+    ],
+    correct: 0
+  },
+  {
+    id: 18, topic: "Session 2-3",
+    en: "For a 0.10 V peak sine input at 1 Hz, 1 kHz, and 10 kHz, what load outputs do you expect?",
+    ja: "0.10 V ピーク正弦波（1 Hz / 1 kHz / 10 kHz）入力時の負荷出力は？",
+    ans: "At 1 Hz, cascaded HPFs attenuate the output to ~4.8 mV peak. At 1 kHz and 10 kHz (in passband), we get clean ~3.33 V peak (6.66 Vpp) sine waves centered at 0 V.",
+    kw: ["1 Hz ≈ 4.8 mV", "1 kHz & 10 kHz ≈ 3.33 Vp", "centered at 0 V"],
+    choices: [
+      "1 Hz is heavily attenuated (~4.8 mVp); 1 kHz and 10 kHz give clean ~3.33 Vp sine waves centered at 0 V.",
+      "All three frequencies give the exact same 3.33 Vp output.",
+      "1 Hz gives 3.33 Vp, while 1 kHz and 10 kHz are completely blocked.",
+      "10 kHz clips severely because it is above the 2 kHz bandwidth."
+    ],
+    correct: 0
+  },
+  {
+    id: 19, topic: "Session 2-3",
+    en: "At 1 kHz with 0.10 Vp input, what is the load power dissipation, and where does the power come from?",
+    ja: "1 kHz・0.10 Vp 入力時の負荷消費電力はいくらで、その電力源はどこですか？",
+    ans: "With Vout ≈ 3.33 Vp (2.35 Vrms): P_avg ≈ 0.69 W (P_peak ≈ 1.38 W) into 8 Ω, or ~0.82 W into 6.8 Ω. The power comes from the DC power supply (+Vs), not the input source (<0.5 µW).",
+    kw: ["P_avg = Vrms²/RL", "0.69 W (8 Ω) / 0.82 W (6.8 Ω)", "supplied by DC rail +Vs"],
+    choices: [
+      "~0.69 W avg (8 Ω) or ~0.82 W (6.8 Ω); supplied by the DC power supply (+Vs).",
+      "~0.69 W avg; supplied directly by the signal generator input.",
+      "~15 W avg; stored inside capacitor C1.",
+      "~0.01 W avg; supplied by feedback resistor R5."
+    ],
+    correct: 0
+  },
+  {
+    id: 20, topic: "Session 2-3",
+    en: "What happens when you increase the input amplitude to 1.0 V peak (Vs = 15 V), and what is the acoustic result?",
+    ja: "入力振幅を 1.0 V ピークまで上げると何が起き、音はどう聞こえますか？",
+    ans: "Output hits the headroom limits (±5.95 V at load) causing hard clipping (flat-topped wave). Volume increases, and strong odd-order harmonics create a harsh, buzzy, heavily distorted sound.",
+    kw: ["hard clipping", "±5.95 V limit", "odd harmonics", "harsh / buzzy distortion"],
+    choices: [
+      "Hard clipping at ±5.95 V produces odd harmonics, making a louder, harsh, buzzy distorted sound.",
+      "Output reaches ±33.3 V cleanly with pure sound.",
+      "The output frequency doubles cleanly with no distortion.",
+      "The amplifier automatically lowers its gain to prevent clipping."
+    ],
+    correct: 0
+  },
+  {
+    id: 21, topic: "Session 2-3",
+    en: "Why can't µA741 drive an 8 Ω speaker directly in transient simulation?",
+    ja: "時間応答で µA741 が 8 Ω スピーカーを直接駆動できない理由は？",
+    ans: "µA741 is a small-signal op-amp with an output current limit of only ~25 mA (TDA2050 is up to 5 A), so across 8 Ω its output collapses to ±0.325 V (~13 mW). Even at 10 kΩ, 10 kHz distorts due to its low slew rate (~0.5 V/µs).",
+    kw: ["~25 mA current limit", "collapses to ±0.325 V", "low slew rate (~0.5 V/µs)"],
+    choices: [
+      "Its ~25 mA output current limit collapses the 8 Ω output to ±0.325 V (and low slew rate hurts 10 kHz).",
+      "µA741 cannot operate with a 15 V power supply.",
+      "µA741 only amplifies DC signals, not AC signals.",
+      "µA741 has a gain of less than 1."
+    ],
+    correct: 0
+  },
+  {
+    id: 22, topic: "Session 2-3",
+    en: "Why is a heat-sink needed for both the dummy load resistor and the TDA2050 IC?",
+    ja: "電力抵抗と TDA2050 の両方にヒートシンク（放熱対策）が必要な理由は？",
+    ans: "The load resistor turns all delivered AC power into Joule heat (>4 W when clipping). The TDA2050 is a linear class-AB amplifier whose output transistors drop voltage while carrying load current, generating internal heat; a heat-sink lowers thermal resistance to prevent thermal shutdown or damage.",
+    kw: ["Joule heat in resistor", "class-AB internal loss", "lower thermal resistance", "prevent thermal shutdown"],
+    choices: [
+      "The resistor dissipates all load power as heat, and TDA2050 loses power internally across its output transistors; heatsinking prevents overheating/shutdown.",
+      "To increase the voltage gain of the amplifier from 30 dB to 40 dB.",
+      "To shield the circuit from 50 Hz magnetic fields only.",
+      "Because capacitors C3 and C7 generate most of the heat."
+    ],
+    correct: 0
+  },
+  {
+    id: 23, topic: "Session 4",
+    en: "How does changing the power supply voltage Vs between 10 V and 15 V affect the circuit?",
+    ja: "電源電圧 Vs を 10 V〜15 V の間で変えると回路動作はどう変わりますか？",
+    ans: "Small-signal gain stays ~33.2×, but V_BIAS shifts (5.0 → 7.5 V) and unclipped peak swing grows from ±3.45 V to ±5.95 V, tripling max unclipped average power (0.74 W → 2.21 W at 8 Ω).",
+    kw: ["gain unchanged", "V_BIAS = Vs/2", "headroom ±3.45 → ±5.95 V", "max power triples"],
+    choices: [
+      "Small-signal gain is unchanged, but V_BIAS and headroom grow, tripling max unclipped power (0.74 → 2.21 W at 8 Ω).",
+      "Voltage gain increases linearly by 50% when Vs increases from 10 V to 15 V.",
+      "The -3 dB lower cutoff frequency doubles at 15 V.",
+      "Changing Vs has no effect on clipping threshold."
+    ],
+    correct: 0
+  },
+  {
+    id: 24, topic: "Session 4",
+    en: "What do you expect when applying a sum of two sinusoids (e.g., 1 kHz + 2 kHz) linearly vs. when clipping?",
+    ja: "2つの正弦波の和を入力したとき、線形域とクリッピング域でどう違いますか？",
+    ans: "Linearly, superposition holds: both tones are amplified equally and only the original two spectral peaks appear. Under clipping, nonlinearity generates harmonics plus intermodulation distortion (IMD: f2 ± f1, 2f1 ± f2), sounding harsh/muddy.",
+    kw: ["superposition in linear region", "same shape / 2 peaks", "clipping → harmonics + IMD"],
+    choices: [
+      "Linear: both tones amplify equally (2 peaks). Clipping: harmonics and intermodulation distortion (IMD) appear.",
+      "The amplifier automatically filters out the lower frequency tone.",
+      "Two tones always cancel each other out to 0 V.",
+      "Clipping removes the higher frequency and leaves a pure 1 kHz sine."
+    ],
+    correct: 0
+  },
+  {
+    id: 25, topic: "Session 4",
+    en: "What is the simulated -3 dB bandwidth, and why can measured MATLAB sweep results differ from simulation?",
+    ja: "シミュレーションの -3 dB 帯域幅と、MATLAB スイープ実測と差が出る理由は？",
+    ans: "Simulated BW is 24.6 Hz–79.6 kHz (8 Ω; 27.8 Hz–78.9 kHz for 6.8 Ω). Differences arise from: 48 kHz PC DAC Nyquist limit (24 kHz, so fH needs a signal generator), actual RL (6.8 vs 8 Ω), ±20% electrolytic tolerance, and PC output filters.",
+    kw: ["24.6 Hz – 79.6 kHz", "48 kHz DAC Nyquist (24 kHz)", "RL difference", "±20% cap tolerance"],
+    choices: [
+      "24.6 Hz–79.6 kHz (8 Ω); differences come from PC 24 kHz Nyquist limit, actual RL, ±20% cap tolerance, and PC audio filters.",
+      "50 Hz–100 Hz; differences only come from oscilloscope probe length.",
+      "0 Hz–20 kHz; PC sound cards can test up to 1 MHz directly.",
+      "1 kHz–10 kHz; electrolytic capacitors have 0.01% tolerance."
+    ],
+    correct: 0
+  }
+];
+
+let mode = "mc";
+let deck = [...QUESTIONS];
+let idx = 0;
+let showJa = false;
+let scoreRight = 0, scoreTotal = 0;
+let flagged = new Set(JSON.parse(localStorage.getItem("ece_quiz_flagged") || "[]"));
+
+function saveFlags() {
+  localStorage.setItem("ece_quiz_flagged", JSON.stringify([...flagged]));
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById("btnMC").classList.toggle("active", m === "mc");
+  document.getElementById("btnFC").classList.toggle("active", m === "fc");
+  render();
+}
+
+function applyFilter() {
+  const val = document.getElementById("filterSel").value;
+  if (val === "all") deck = [...QUESTIONS];
+  else if (val === "flagged") deck = QUESTIONS.filter(q => flagged.has(q.id));
+  else deck = QUESTIONS.filter(q => q.topic === val);
+  if (deck.length === 0) {
+    alert("No flagged questions yet. Showing all questions.");
+    document.getElementById("filterSel").value = "all";
+    deck = [...QUESTIONS];
+  }
+  idx = 0;
+  render();
+}
+
+function shuffleDeck() {
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  idx = 0;
+  render();
+}
+
+function toggleJa() {
+  showJa = !showJa;
+  document.getElementById("qJa").classList.toggle("show", showJa);
+}
+
+function toggleFlag() {
+  const q = deck[idx];
+  if (flagged.has(q.id)) flagged.delete(q.id);
+  else flagged.add(q.id);
+  saveFlags();
+  updateFlagBtn();
+}
+
+function updateFlagBtn() {
+  const q = deck[idx];
+  const btn = document.getElementById("btnFlag");
+  const isF = flagged.has(q.id);
+  btn.classList.toggle("flagged", isF);
+  btn.textContent = isF ? "★ Flagged" : "★ Mark Review";
+  document.getElementById("statFlag").textContent = `Flagged: ${flagged.size}`;
+}
+
+function render() {
+  const q = deck[idx];
+  document.getElementById("statPos").textContent = `Question ${idx + 1} / ${deck.length}`;
+  document.getElementById("statScore").textContent = `Score: ${scoreRight} / ${scoreTotal}`;
+  document.getElementById("qTopic").textContent = `${q.topic} · Q${q.id}`;
+  document.getElementById("qEn").textContent = q.en;
+  const jaEl = document.getElementById("qJa");
+  jaEl.textContent = q.ja;
+  jaEl.classList.toggle("show", showJa);
+  updateFlagBtn();
+
+  const ansBox = document.getElementById("ansBox");
+  ansBox.classList.remove("show");
+  document.getElementById("ansText").textContent = q.ans;
+  document.getElementById("kwBox").innerHTML = "Key terms: " + q.kw.map(k => `<span>${k}</span>`).join("");
+
+  const mcArea = document.getElementById("mcArea");
+  const fcArea = document.getElementById("fcArea");
+
+  if (mode === "mc") {
+    mcArea.style.display = "grid";
+    fcArea.style.display = "none";
+    mcArea.innerHTML = "";
+    const order = q.choices.map((text, i) => ({ text, isCorrect: i === q.correct }));
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    order.forEach(item => {
+      const b = document.createElement("button");
+      b.className = "choice";
+      b.textContent = item.text;
+      b.onclick = () => {
+        const all = mcArea.querySelectorAll(".choice");
+        all.forEach(btn => btn.disabled = true);
+        scoreTotal++;
+        if (item.isCorrect) {
+          b.classList.add("correct");
+          scoreRight++;
+        } else {
+          b.classList.add("wrong");
+          all.forEach((btn, k) => { if (order[k].isCorrect) btn.classList.add("correct"); });
+        }
+        document.getElementById("statScore").textContent = `Score: ${scoreRight} / ${scoreTotal}`;
+        ansBox.classList.add("show");
+      };
+      mcArea.appendChild(b);
+    });
+  } else {
+    mcArea.style.display = "none";
+    fcArea.style.display = "block";
+    document.getElementById("userAns").value = "";
+  }
+}
+
+function revealAnswer() {
+  document.getElementById("ansBox").classList.add("show");
+}
+
+function nextQ() {
+  idx = (idx + 1) % deck.length;
+  render();
+}
+
+function prevQ() {
+  idx = (idx - 1 + deck.length) % deck.length;
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
