@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TDA2050 Study Notebook · ECE In-Class Test</title>
-  <meta name="description" content="Electric Circuits Exercises: TDA2050 in-class test practice. 40 EN/JP questions, hand-drawn sketches and a calculation drill." />
+  <title>TDA2050 Study Notebook · ゼロから分かる電気回路テスト対策</title>
+  <meta name="description" content="Electric Circuits Exercises: TDA2050 in-class test notebook. Beginner Step 0–6 lessons, 60 tiered EN/JP questions, hand-drawn sketches and a calculation drill." />
   <meta name="theme-color" content="#efe6d6" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,16 +12,17 @@
   <link rel="stylesheet" href="assets/vendor/katex/katex.min.css" />
   <link rel="stylesheet" href="assets/notebook.css" />
   <script defer src="assets/vendor/katex/katex.min.js"></script>
+  <script defer src="assets/lessons.js"></script>
   <script defer src="assets/questions.js"></script>
   <script defer src="assets/app.js"></script>
 </head>
 <body>
-  <!-- shared SVG defs: pencil wobble, graph paper, arrow heads -->
+  <!-- shared SVG defs: graph paper & arrow heads -->
   <svg class="defs" aria-hidden="true" focusable="false">
     <defs>
       <filter id="pencil" filterUnits="userSpaceOnUse" x="-50" y="-50" width="900" height="700">
         <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="1" seed="7" result="noise" />
-        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.0" xChannelSelector="R" yChannelSelector="G" />
       </filter>
       <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
         <rect width="20" height="20" fill="#fffdf7" />
@@ -33,6 +34,9 @@
       <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
         <path d="M1 1 L9 5 L1 9" fill="none" stroke="#3f8f5f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
       </marker>
+      <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M1 1 L9 5 L1 9" fill="none" stroke="#3d6fb4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+      </marker>
     </defs>
   </svg>
 
@@ -43,23 +47,24 @@
       <svg class="scribble" viewBox="0 0 300 16" aria-hidden="true">
         <path d="M3 10 C 55 3, 110 15, 165 8 S 255 4, 297 9" fill="none" stroke="#d2554d" stroke-width="2.6" stroke-linecap="round" filter="url(#pencil)" />
       </svg>
-      <p class="subtitle">Intro – Session 4 ＋ 公式演習 Ex 1–8 · 40 questions · sketches · calc drill</p>
+      <p class="subtitle jp">知識ゼロから本番レベルまで：Step 0–6 入門ノート · 60問（★基礎→★★★本番）· スケッチ · 計算ドリル</p>
       <aside class="sticky-mini jp">
         <strong>Mon 12/14 ✿ Test!</strong>
-        関数電卓（log・10<sup>x</sup>）を忘れずに。部品値と公式は下のメモに。
+        迷ったら「📖 復習する」でいつでも基礎に戻れるよ。関数電卓（log・10<sup>x</sup>）を忘れずに！
       </aside>
     </header>
 
     <nav class="tabs" aria-label="Study modes">
+      <a href="#learn" class="tab" data-mode="learn" style="--c:#d3efcd">📖 ゼロから学ぶ</a>
       <a href="#quiz" class="tab" data-mode="quiz" style="--c:#fff0a0">✎ 4-Choice</a>
       <a href="#flash" class="tab" data-mode="flash" style="--c:#ffd9d5">🗂 Flashcards</a>
       <a href="#sketch" class="tab" data-mode="sketch" style="--c:#d9e9fb">📐 Sketches</a>
-      <a href="#drill" class="tab" data-mode="drill" style="--c:#d3efcd">🧮 Calc drill</a>
-      <a href="#list" class="tab" data-mode="list" style="--c:#e8def6">📋 All 40</a>
+      <a href="#drill" class="tab" data-mode="drill" style="--c:#ffe4c6">🧮 Calc drill</a>
+      <a href="#list" class="tab" data-mode="list" style="--c:#e8def6">📋 All 60</a>
     </nav>
 
     <details class="sheet">
-      <summary>Formula sheet &amp; standard values <span class="jp">（公式・標準部品値）</span></summary>
+      <summary>Formula sheet &amp; standard values <span class="jp">（公式・標準部品値・すぐ確認メモ）</span></summary>
       <div class="sheet-grid" id="sheetGrid"></div>
       <div class="sheet-sub">Fig. 3 values · 部品値</div>
       <div class="chips" id="sheetValues"></div>
@@ -67,23 +72,51 @@
       <div class="chips" id="sheetNums"></div>
     </details>
 
-    <div class="toolbar" id="toolbar">
+    <!-- Beginner lessons: Step 0 to Step 6 -->
+    <section id="view-learn" class="view">
+      <div class="learn-banner jp">
+        <div class="learn-banner-text">
+          <strong>🔰 電気回路がわからなくても大丈夫！</strong>
+          <span>Step 0（直流・交流の超基本）から順番に読んで、各ステップ下の「このステップの問題を解く」を押せば、そのまま本番レベル（公式 Ex 1–8）までたどり着けます。</span>
+        </div>
+        <div class="learn-banner-actions">
+          <button type="button" class="btn btn-primary" id="btnStartEasyQuiz">★ やさしい基礎クイズから始める →</button>
+          <span class="stat" id="learnProgress">習得 0 / 7</span>
+        </div>
+      </div>
+      <div class="step-pills" id="stepPills" aria-label="Step shortcuts"></div>
+      <div id="lessonBox"></div>
+    </section>
+
+    <div class="toolbar" id="toolbar" hidden>
       <div class="seg" role="group" aria-label="Language">
         <button type="button" data-lang="en">EN</button>
         <button type="button" data-lang="bi">EN + 日本語</button>
         <button type="button" data-lang="ja">日本語</button>
       </div>
       <label>
-        <span class="sr-only">Topic</span>
+        <span class="sr-only">Filter questions</span>
         <select class="select" id="filterSel">
-          <option value="all">All topics (40)</option>
-          <option value="Official Ex 1-8">★ Official Ex 1–8 (15)</option>
-          <option value="Intro">Intro · Op-amp &amp; filters (2)</option>
-          <option value="Session 1">Session 1 · Speaker &amp; caps (5)</option>
-          <option value="Session 2 AC">Session 2 · AC analysis (9)</option>
-          <option value="Session 2-3">Session 2–3 · Transient &amp; lab (6)</option>
-          <option value="Session 4">Session 4 · MATLAB, Vs &amp; BW (3)</option>
-          <option value="flagged">★ Marked for review</option>
+          <option value="all">All 60 (★基礎 → ★★★本番)</option>
+          <optgroup label="難易度でえらぶ (Difficulty)">
+            <option value="lv:1">★ Lv.1 やさしい基礎 (21)</option>
+            <option value="lv:2">★★ Lv.2 標準・回路の仕組み (23)</option>
+            <option value="lv:3">★★★ Lv.3 本番レベル・応用 (16)</option>
+          </optgroup>
+          <optgroup label="ステップ別に解く (By Lesson)">
+            <option value="step:0">Step 0 · DC/AC・分圧</option>
+            <option value="step:1">Step 1 · コンデンサ</option>
+            <option value="step:2">Step 2 · フィルタと dB</option>
+            <option value="step:3">Step 3 · オペアンプの基本</option>
+            <option value="step:4">Step 4 · TDA2050 全体マップ</option>
+            <option value="step:5">Step 5 · クリッピング・電力・放熱</option>
+            <option value="step:6">Step 6 · 逆算・C4・µA741・帯域幅</option>
+          </optgroup>
+          <optgroup label="出題範囲でえらぶ (Topic)">
+            <option value="Official Ex 1-8">★ Official Ex 1–8 (15)</option>
+            <option value="Basics">🔰 基礎ドリルだけ (20)</option>
+            <option value="flagged">★ Marked for review</option>
+          </optgroup>
         </select>
       </label>
       <button type="button" class="btn" id="btnShuffle">🔀 Shuffle</button>
@@ -91,9 +124,9 @@
     </div>
 
     <!-- 4-choice quiz & flashcards -->
-    <section id="view-quiz" class="view">
+    <section id="view-quiz" class="view" hidden>
       <div class="stats">
-        <span class="stat" id="statPos">Q 1 / 40</span>
+        <span class="stat" id="statPos">Q 1 / 60</span>
         <span class="stat stat-score" id="statScore">Score 0 / 0</span>
         <span class="stat" id="statFlag">★ 0</span>
       </div>
@@ -101,11 +134,20 @@
 
       <article class="card" id="qCard">
         <div class="q-head">
-          <span class="topic" id="qTopic"></span>
+          <div class="q-badges">
+            <span class="level-badge" id="qLevel"></span>
+            <span class="topic" id="qTopic"></span>
+          </div>
           <span class="q-num" id="qNum"></span>
         </div>
         <h2 class="q-main" id="qMain"></h2>
         <p class="q-sub" id="qSub"></p>
+
+        <div class="help-bar">
+          <button type="button" class="help-chip" id="btnHint">💡 やさしいヒントを見る</button>
+          <button type="button" class="help-chip help-study" id="btnStudyLink">📖 わからない！Step 0 で復習</button>
+        </div>
+        <div class="hint-note jp" id="hintBox" hidden></div>
 
         <div class="choices" id="choices"></div>
 
@@ -124,6 +166,9 @@
           <p class="ans-en" id="ansEn"></p>
           <div class="ans-ja-wrap" id="ansJaWrap"><p class="ans-ja jp" id="ansJa"></p></div>
           <div class="kw" id="ansKw"></div>
+          <div class="ans-back">
+            <button type="button" class="help-chip help-study" id="btnAnsStudy">📖 この問題の前提を復習する</button>
+          </div>
         </div>
 
         <div class="nav">
@@ -144,6 +189,14 @@
 
     <!-- calculation drill -->
     <section id="view-drill" class="view" hidden>
+      <div class="toolbar">
+        <div class="seg" id="drillSeg" role="group" aria-label="Drill difficulty">
+          <button type="button" data-dlevel="easy" class="on">★ かんたん基本計算</button>
+          <button type="button" data-dlevel="exam">★★ 本番・逆算あり</button>
+          <button type="button" data-dlevel="all">全部ミックス</button>
+        </div>
+        <button type="button" class="help-chip help-study" id="btnDrillStudy">📖 解き方のレッスンを見る</button>
+      </div>
       <article class="card tape-green">
         <div class="drill-top">
           <span class="topic topic-green" id="drillTag">Calc drill</span>
@@ -161,7 +214,7 @@
         <div id="drillResult" class="result" hidden></div>
       </article>
       <p class="intro-note">Numbers change every time, so you practise the method, not the answer. Within 3 % counts as correct.
-        <span class="jp">毎回数値が変わるので、解き方そのものを練習できます（誤差 3 % 以内で正解）。</span></p>
+        <span class="jp">まずは「★ かんたん基本計算」で公式に慣れ、慣れたら「★★ 本番・逆算あり」へ進もう（誤差 3 % 以内で正解）。</span></p>
     </section>
 
     <!-- all questions -->
@@ -182,9 +235,12 @@
         </g>
       </svg>
       <p>Good luck on Monday ✿ がんばって！</p>
-      <small class="jp">Formulas typeset with KaTeX · 進捗と ★ はこのブラウザに保存されます</small>
+      <small class="jp">Formulas typeset with KaTeX · 習得チェックと ★ はこのブラウザに保存されます</small>
     </footer>
   </main>
+
+  <!-- Floating sticky button to jump right back to the question/drill you came from -->
+  <button type="button" class="return-fab jp" id="returnFab" hidden>↩ さっきの問題に戻る</button>
 
   <noscript>
     <p style="text-align:center;font-family:sans-serif">This study notebook needs JavaScript. / JavaScript を有効にしてください。</p>
