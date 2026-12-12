@@ -1,0 +1,888 @@
+/* ==========================================================
+   ECE In-Class Test Notebook — app logic
+   Quiz / flashcards / hand-drawn sketches / calc drill / list
+   ========================================================== */
+(() => {
+  'use strict';
+
+  const QUESTIONS = Array.isArray(window.QUESTIONS) ? window.QUESTIONS : [];
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  /* ---------- storage (safe in file:// and private mode) ---------- */
+  const store = {
+    get(key, fallback) {
+      try {
+        const v = localStorage.getItem(key);
+        return v === null ? fallback : JSON.parse(v);
+      } catch (e) { return fallback; }
+    },
+    set(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore */ }
+    }
+  };
+
+  const LANGS = ['en', 'bi', 'ja'];
+  const MODES = ['quiz', 'flash', 'sketch', 'drill', 'list'];
+  const savedLang = store.get('ece_nb_lang', 'bi');
+
+  const state = {
+    mode: 'quiz',
+    lang: LANGS.includes(savedLang) ? savedLang : 'bi',
+    deck: QUESTIONS.slice(),
+    idx: 0,
+    right: 0,
+    total: 0,
+    order: [],
+    answered: false,
+    flagged: new Set(store.get('ece_nb_flagged', store.get('ece_quiz_flagged', []))),
+    sketchesBuilt: false,
+    practice: false
+  };
+
+  const TOPICS = {
+    'Intro': { label: 'Intro · Op-amp & filters', color: 'blue' },
+    'Session 1': { label: 'Session 1 · Speaker & caps', color: 'green' },
+    'Session 2 AC': { label: 'Session 2 · AC analysis', color: 'purple' },
+    'Session 2-3': { label: 'Session 2–3 · Transient & lab', color: 'orange' },
+    'Session 4': { label: 'Session 4 · MATLAB, Vs & BW', color: 'red' },
+    'Official Ex 1-8': { label: '★ Official Ex 1–8', color: 'yellow' }
+  };
+  const topicOf = q => TOPICS[q.topic] || { label: q.topic, color: 'blue' };
+
+  /* ---------- text helpers ---------- */
+  const esc = s => String(s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  // Escape, then render circuit symbols with real subscripts (R5 -> R₅, Vs -> V_S, fc -> f_c ...)
+  function fmt(s) {
+    let h = esc(s);
+    h = h.replace(/10\^\(([^)]+)\)/g, '10<sup>$1</sup>');
+    h = h.replace(/\bR(\d)C(\d)\b/g, 'R<sub>$1</sub>C<sub>$2</sub>');
+    h = h.replace(/\b([RC])(\d{1,2}|L)\b/g, '$1<sub>$2</sub>');
+    h = h.replace(/\bR(out|eff)\b/g, 'R<sub>$1</sub>');
+    h = h.replace(/\b([RL])e\b(?!-)/g, '$1<sub>e</sub>');
+    h = h.replace(/\bV_([A-Za-z0-9]+)/g, 'V<sub>$1</sub>');
+    h = h.replace(/\bV(in|out|pp|peak|rms|drop|p|s|S)\b/g, (m, sub) => `V<sub>${sub === 's' ? 'S' : sub}</sub>`);
+    h = h.replace(/\bP_([A-Za-z]+)/g, 'P<sub>$1</sub>');
+    h = h.replace(/\bf_?(c|H|L|z|1|2|p)\b/g, 'f<sub>$1</sub>');
+    h = h.replace(/\bX[cC]\b/g, 'X<sub>C</sub>');
+    h = h.replace(/\bV\+/g, 'V<sub>+</sub>');
+    h = h.replace(/\bV-(?=[\s).,;）、。]|$)/g, 'V<sub>−</sub>');
+    return h;
+  }
+
+  // KaTeX render with plain-text fallback when the CDN is unreachable
+  function tex(src, display = true) {
+    const el = document.createElement(display ? 'div' : 'span');
+    if (window.katex) {
+      try {
+        window.katex.render(src, el, { displayMode: display, throwOnError: false, strict: 'ignore' });
+        return el;
+      } catch (e) { /* fall through */ }
+    }
+    el.className = 'tex-fallback';
+    el.textContent = src;
+    return el;
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  /* ---------- formula sheet ---------- */
+  const SHEET = [
+    ['RC cutoff · 遮断周波数', String.raw`f_c = \frac{1}{2\pi R C}`],
+    ['Reactance · リアクタンス', String.raw`X_C = \frac{1}{2\pi f C}`],
+    ['Non-inverting gain · 非反転利得', String.raw`G = 1 + \frac{R_5}{R_4}`],
+    ['Decibels · デシベル', String.raw`G_{\text{dB}} = 20\log_{10} G \;\Leftrightarrow\; G = 10^{G_{\text{dB}}/20}`],
+    ['Speaker power · 平均電力', String.raw`P = \frac{V_{\text{peak}}^2}{2R_L} = \frac{V_{\text{rms}}^2}{R_L}`],
+    ['Bias point · 動作点', String.raw`V_{\text{BIAS}} = V_S\,\frac{R_2}{R_1 + R_2}`],
+    ['Headroom · 最大振幅', String.raw`V_{\text{out,max}} \approx \frac{V_S}{2} - V_{\text{drop}}`],
+    ['C4 corners · C4 の2つの折れ点', String.raw`f_1 = \frac{1}{2\pi (R_4 + R_5) C_4},\quad f_2 = \frac{1}{2\pi R_4 C_4}`]
+  ];
+  const VALUES = ['R1 = R2 = R3 = R5 = 22 kΩ', 'R4 = 680 Ω', 'R6 = 2.2 Ω', 'RL = 8 Ω', 'C1 = 2.2 µF', 'C2 = 100 µF',
+    'C3 = 1000 µF', 'C4 = 22 µF', 'C5 = 100 nF', 'C6 = 0.47 µF', 'C7 = 1000 µF'];
+  const KEYNUMS = [['G', '33.35 (30.5 dB)'], ['C1–R3', '3.3 Hz'], ['C4–R4', '10.6 Hz'], ['C7–RL', '19.9 Hz (8 Ω)'],
+    ['(R1∥R2)–C2', '0.14 Hz'], ['R6–C6', '154 kHz'], ['C4 zero f1', '0.32 Hz']];
+
+  function renderSheet() {
+    const grid = $('#sheetGrid');
+    SHEET.forEach(([label, src]) => {
+      const item = document.createElement('div');
+      item.className = 'sheet-item';
+      item.innerHTML = `<div class="sheet-label">${esc(label)}</div>`;
+      item.appendChild(tex(src, true));
+      grid.appendChild(item);
+    });
+    $('#sheetValues').innerHTML = VALUES.map(v => `<span class="chip">${fmt(v)}</span>`).join('');
+    $('#sheetNums').innerHTML = KEYNUMS.map(([k, v]) => `<span class="chip">${fmt(k)}: <b>${esc(v)}</b></span>`).join('');
+  }
+
+  /* ---------- quiz / flashcards ---------- */
+  function setLang(lang) {
+    if (!LANGS.includes(lang)) return;
+    state.lang = lang;
+    store.set('ece_nb_lang', lang);
+    updateLangButtons();
+    if (state.mode === 'quiz' || state.mode === 'flash') renderQuiz();
+    else if (state.mode === 'list') renderList();
+  }
+
+  function updateLangButtons() {
+    $$('.seg button').forEach(b => b.classList.toggle('on', b.dataset.lang === state.lang));
+  }
+
+  function textsFor(q) {
+    const main = state.lang === 'ja' ? q.ja : q.en;
+    const sub = state.lang === 'en' ? '' : (state.lang === 'ja' ? q.en : q.ja);
+    return { main, sub };
+  }
+
+  function renderQuiz() {
+    const q = state.deck[state.idx];
+    if (!q) return;
+    state.answered = false;
+    const topic = topicOf(q);
+    const topicEl = $('#qTopic');
+    topicEl.className = `topic topic-${topic.color}`;
+    topicEl.textContent = topic.label;
+    $('#qNum').textContent = `Q${q.id}`;
+
+    const { main, sub } = textsFor(q);
+    const mainEl = $('#qMain');
+    mainEl.innerHTML = fmt(main);
+    mainEl.classList.toggle('jp', state.lang === 'ja');
+    const subEl = $('#qSub');
+    subEl.innerHTML = fmt(sub);
+    subEl.hidden = !sub;
+    subEl.classList.toggle('jp', state.lang === 'bi');
+
+    // answer note (hidden until revealed)
+    const ans = $('#answer');
+    ans.classList.remove('show');
+    $('#verdict').textContent = '';
+    $('#verdict').className = 'verdict';
+    const fbox = $('#ansFormula');
+    fbox.innerHTML = '';
+    (q.f || []).forEach(src => fbox.appendChild(tex(src, true)));
+    fbox.hidden = !(q.f && q.f.length);
+    $('#ansEn').innerHTML = fmt(q.ans);
+    $('#ansJa').innerHTML = fmt(q.ansJa);
+    $('#ansJaWrap').hidden = state.lang === 'en';
+    $('#ansKw').innerHTML = (q.kw || []).map(k => `<span>${fmt(k)}</span>`).join('');
+
+    const isQuiz = state.mode === 'quiz';
+    const list = $('#choices');
+    list.hidden = !isQuiz;
+    $('#flashArea').hidden = isQuiz;
+    list.innerHTML = '';
+    if (isQuiz) {
+      state.order = shuffle(q.choices.map((en, i) => ({ en, ja: q.choicesJa[i], ok: i === q.correct })));
+      state.order.forEach((c, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'choice';
+        let body;
+        if (state.lang === 'en') body = `<span class="c-main">${fmt(c.en)}</span>`;
+        else if (state.lang === 'ja') body = `<span class="c-main jp">${fmt(c.ja)}</span>`;
+        else body = `<span class="c-main">${fmt(c.en)}</span><span class="c-sub jp">${fmt(c.ja)}</span>`;
+        b.innerHTML = `<span class="letter">${'ABCD'[i]}</span><span class="c-text">${body}</span><span class="mark" aria-hidden="true"></span>`;
+        b.addEventListener('click', () => choose(i));
+        list.appendChild(b);
+      });
+    } else {
+      $('#userAns').value = '';
+    }
+    updateStats();
+    updateFlag();
+  }
+
+  function choose(i) {
+    if (state.mode !== 'quiz' || state.answered || !state.order[i]) return;
+    state.answered = true;
+    state.total++;
+    const pick = state.order[i];
+    if (pick.ok) state.right++;
+    const btns = $$('#choices .choice');
+    btns.forEach((b, k) => {
+      b.disabled = true;
+      if (state.order[k].ok) {
+        b.classList.add('correct');
+        b.querySelector('.mark').textContent = '✓';
+      } else if (k !== i) {
+        b.classList.add('dim');
+      }
+    });
+    if (!pick.ok) {
+      btns[i].classList.add('wrong');
+      btns[i].querySelector('.mark').textContent = '✗';
+    }
+    const v = $('#verdict');
+    v.textContent = pick.ok ? 'Correct! 正解 ✿' : 'Not quite… 惜しい！';
+    v.className = 'verdict ' + (pick.ok ? 'ok' : 'bad');
+    reveal();
+    updateStats();
+  }
+
+  function reveal() {
+    const a = $('#answer');
+    a.classList.remove('show');
+    void a.offsetWidth; // restart animation
+    a.classList.add('show');
+  }
+
+  function updateStats() {
+    const n = state.deck.length || 1;
+    $('#statPos').textContent = `Q ${state.idx + 1} / ${state.deck.length}`;
+    $('#statScore').textContent = `Score ${state.right} / ${state.total}`;
+    $('#statFlag').textContent = `★ ${state.flagged.size}`;
+    $('#progressFill').style.width = `${((state.idx + 1) / n) * 100}%`;
+  }
+
+  function updateFlag() {
+    const q = state.deck[state.idx];
+    const on = q && state.flagged.has(q.id);
+    const btn = $('#btnFlag');
+    btn.classList.toggle('on', !!on);
+    btn.textContent = on ? '★ Marked' : '☆ Review later';
+    $('#statFlag').textContent = `★ ${state.flagged.size}`;
+  }
+
+  function toggleFlag() {
+    const q = state.deck[state.idx];
+    if (!q) return;
+    if (state.flagged.has(q.id)) state.flagged.delete(q.id);
+    else state.flagged.add(q.id);
+    store.set('ece_nb_flagged', Array.from(state.flagged));
+    updateFlag();
+  }
+
+  function applyFilter() {
+    const val = $('#filterSel').value;
+    let deck;
+    if (val === 'all') deck = QUESTIONS.slice();
+    else if (val === 'flagged') deck = QUESTIONS.filter(q => state.flagged.has(q.id));
+    else deck = QUESTIONS.filter(q => q.topic === val);
+    if (!deck.length) {
+      window.alert('No questions marked yet — showing all questions.\nまだ ★ を付けた問題がありません。');
+      $('#filterSel').value = 'all';
+      deck = QUESTIONS.slice();
+    }
+    state.deck = deck;
+    state.idx = 0;
+    rerender();
+  }
+
+  function shuffleDeck() {
+    state.deck = shuffle(state.deck);
+    state.idx = 0;
+    rerender();
+  }
+
+  function rerender() {
+    if (state.mode === 'list') renderList();
+    else if (state.mode === 'quiz' || state.mode === 'flash') renderQuiz();
+  }
+
+  function next() { state.idx = (state.idx + 1) % state.deck.length; renderQuiz(); scrollToCard(); }
+  function prev() { state.idx = (state.idx - 1 + state.deck.length) % state.deck.length; renderQuiz(); scrollToCard(); }
+  function scrollToCard() {
+    const card = $('#qCard');
+    const top = card.getBoundingClientRect().top;
+    if (top < 0) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* ---------- list ---------- */
+  function renderList() {
+    const box = $('#listBox');
+    box.innerHTML = '';
+    state.deck.forEach(q => {
+      const topic = topicOf(q);
+      const { main, sub } = textsFor(q);
+      const d = document.createElement('details');
+      d.className = 'entry';
+      d.innerHTML =
+        `<summary><span class="num">${q.id}</span>` +
+        `<span class="entry-q${state.lang === 'ja' ? ' jp' : ''}">${fmt(main)}</span>` +
+        `<span class="topic topic-${topic.color} mini">${esc(topic.label)}</span></summary>` +
+        `<div class="entry-body">` +
+        (sub ? `<p class="q-sub${state.lang === 'bi' ? ' jp' : ''}">${fmt(sub)}</p>` : '') +
+        `<div class="formula"></div>` +
+        `<p class="ans-en"><b>Model answer:</b> ${fmt(q.ans)}</p>` +
+        (state.lang === 'en' ? '' : `<div class="ans-ja-wrap"><p class="ans-ja jp">${fmt(q.ansJa)}</p></div>`) +
+        `<div class="kw">${(q.kw || []).map(k => `<span>${fmt(k)}</span>`).join('')}</div>` +
+        `</div>`;
+      const f = $('.formula', d);
+      if (q.f && q.f.length) q.f.forEach(src => f.appendChild(tex(src, true)));
+      else f.remove();
+      box.appendChild(d);
+    });
+  }
+
+  /* ==========================================================
+     Hand-drawn sketches (SVG generated from real formulas)
+     ========================================================== */
+  const C = {
+    ink: '#2e3a55', soft: '#7a8299', faint: '#c3ccda', blue: '#3d6fb4', red: '#d2554d',
+    green: '#3f8f5f', orange: '#e3963e', purple: '#8565b8', pink: '#ffd9d5', gray: '#eef1f5'
+  };
+  const n1 = v => String(Math.round(v * 10) / 10);
+  // deterministic pseudo-random so the hand-drawn wobble is stable between renders
+  let seed = 20261214;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // a straight line drawn as a gently bowed curve = hand-drawn look without blur/glitches
+  const line = (x1, y1, x2, y2, color = C.ink, w = 2, dash = '', extra = '') => {
+    const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+    const nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
+    const off = (rnd() - 0.5) * Math.min(4, len * 0.015);
+    const t = 0.35 + rnd() * 0.3;
+    const mx = x1 + (x2 - x1) * t + nx * off, my = y1 + (y2 - y1) * t + ny * off;
+    return `<path d="M${n1(x1)} ${n1(y1)} Q${n1(mx)} ${n1(my)} ${n1(x2)} ${n1(y2)}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ''} ${extra}/>`;
+  };
+  const path = (d, color, w = 2.8, dash = '', extra = '') =>
+    `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash}"` : ''} ${extra}/>`;
+  const SUB = s => `<tspan baseline-shift="sub" font-size="72%">${s}</tspan>`;
+  // subscripts inside SVG labels (fc, f1, R4, C4, Vs, Vp ...)
+  function svgFmt(s) {
+    let h = esc(s);
+    h = h.replace(/\b([RC])(\d|L)\b/g, (m, a, b) => a + SUB(b));
+    h = h.replace(/\bV(s|S|p)\b/g, (m, a) => 'V' + SUB(a === 's' ? 'S' : a));
+    h = h.replace(/\bf(c|1|2)\b/g, (m, a) => 'f' + SUB(a));
+    return h;
+  }
+  const txt = (x, y, s, color = C.ink, size = 20, anchor = 'start', weight = 600) =>
+    `<text x="${n1(x)}" y="${n1(y)}" fill="${color}" font-size="${size}" text-anchor="${anchor}" font-weight="${weight}" class="sk-t">${svgFmt(s)}</text>`;
+  const dot = (x, y, color, r = 5.5) =>
+    `<circle cx="${n1(x)}" cy="${n1(y)}" r="${r}" fill="${color}" stroke="${C.ink}" stroke-width="1.4"/>`;
+  const svgBox = (w, h, inner, label) =>
+    `<svg viewBox="0 0 ${w} ${h}" class="sk-svg" role="img" aria-label="${esc(label)}"><rect x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" rx="14" fill="url(#grid)" stroke="${C.faint}" stroke-width="1.5"/>${inner}</svg>`;
+
+  function sinePts(x0, yc, w, amp, cycles, yMin = -Infinity, yMax = Infinity, n = 280) {
+    let d = '';
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      let y = yc - amp * Math.sin(2 * Math.PI * cycles * t);
+      y = Math.min(Math.max(y, yMin), yMax);
+      d += (i ? 'L' : 'M') + n1(x0 + w * t) + ' ' + n1(y);
+    }
+    return d;
+  }
+  const logScale = (fmin, fmax, x0, x1) => f =>
+    x0 + (x1 - x0) * (Math.log10(f) - Math.log10(fmin)) / (Math.log10(fmax) - Math.log10(fmin));
+  const dB = v => 20 * Math.log10(v);
+  function logCurve(fn, fmin, fmax, X, Y, n = 240) {
+    let d = '';
+    const a = Math.log10(fmin), b = Math.log10(fmax);
+    for (let i = 0; i <= n; i++) {
+      const f = Math.pow(10, a + (b - a) * i / n);
+      d += (i ? 'L' : 'M') + n1(X(f)) + ' ' + n1(Y(fn(f)));
+    }
+    return d;
+  }
+  function bodeAxes(X, Y, xTicks, yTicks, x0, x1, yTop, yBot) {
+    let s = '';
+    xTicks.forEach(([f, label]) => {
+      const x = X(f);
+      s += line(x, yTop, x, yBot, C.faint, 1.1, '3 6');
+      s += txt(x, yBot + 24, label, C.soft, 18, 'middle', 600);
+    });
+    yTicks.forEach(([v, label]) => {
+      const y = Y(v);
+      s += line(x0, y, x1, y, C.faint, 1.1, '3 6');
+      s += txt(x0 - 10, y + 6, label, C.soft, 18, 'end', 600);
+    });
+    s += line(x0, yBot, x1 + 14, yBot, C.ink, 2.2) + line(x0, yBot, x0, yTop - 12, C.ink, 2.2);
+    s += txt(x1 + 18, yBot + 7, 'f', C.ink, 22, 'start', 700);
+    s += txt(x0 + 8, yTop - 14, 'gain [dB]', C.ink, 19, 'start', 700);
+    return s;
+  }
+
+  // Ex 2.3 — wrong divider (R1 = 33 kΩ): bias drops to 6 V, bottom clips first
+  function skEx23() {
+    const W = 700, H = 340, x0 = 160, x1 = 590, w = x1 - x0;
+    const V = v => 285 - v * (220 / 15);
+    let s = '';
+    s += line(x0, V(15), x1, V(15), C.red, 2.2);
+    s += line(x0, V(13.5), x1, V(13.5), C.red, 1.3, '6 6');
+    s += line(x0, V(7.5), x1, V(7.5), C.green, 1.6, '7 6');
+    s += line(x0, V(6), x1, V(6), C.soft, 1.4, '5 5');
+    s += line(x0, V(1.5), x1, V(1.5), C.red, 1.3, '6 6');
+    s += line(x0, V(0), x1, V(0), C.ink, 2.2);
+    const amp = 6.6 * (220 / 15);
+    s += path(sinePts(x0, V(6), w, amp, 2), C.faint, 2, '7 6');
+    s += path(sinePts(x0, V(6), w, amp, 2, -Infinity, V(1.5)), C.orange, 3.3);
+    s += txt(x0 - 12, V(15) + 6, '15 V = +Vs', C.red, 18, 'end');
+    s += txt(x0 - 12, V(7.5) + 2, '7.5 V (should be)', C.green, 18, 'end');
+    s += txt(x0 - 12, V(6) + 14, '6.0 V (R1 = 33k!)', C.ink, 18, 'end', 700);
+    s += txt(x0 - 12, V(0) + 6, '0 V', C.ink, 18, 'end');
+    s += txt(x0 + w * 0.375, V(0) + 30, '▲ bottom clips first!', C.red, 21, 'middle', 700);
+    // headroom arrows
+    s += line(618, V(6), 618, V(0) - 4, C.red, 2, '', 'marker-end="url(#arrowRed)"');
+    s += line(650, V(6), 650, V(15) + 4, C.green, 2, '', 'marker-end="url(#arrowGreen)"');
+    s += txt(604, V(3) + 6, '6 V', C.red, 19, 'end', 700);
+    s += txt(658, V(10.5) + 6, '9 V', C.green, 19, 'start', 700);
+    return svgBox(W, H, s, 'Ex 2.3 asymmetric clipping with R1 = 33 kOhm');
+  }
+
+  // Ex 3 — signals in time at each node (Vs = 20 V, 0.2 Vp + 3.3 V DC)
+  function skEx3() {
+    const W = 700, H = 560, x0 = 120, x1 = 590, w = x1 - x0;
+    const tracks = [
+      { y: 82, amp: 9, col: C.blue, title: 'IN (before C1)', dc: '3.3 V', hi: '3.5 V', lo: '3.1 V' },
+      { y: 194, amp: 9, col: C.purple, title: 'Pin 1 (after C1)', dc: '10.0 V', hi: '10.2 V', lo: '9.8 V' },
+      { y: 324, amp: 40, col: C.orange, title: 'Pin 4 (output)', dc: '10.0 V', hi: '16.67 V', lo: '3.33 V' },
+      { y: 472, amp: 40, col: C.green, title: 'Speaker (after C7)', dc: '0 V', hi: '+6.67 V', lo: '−6.67 V', zero: true }
+    ];
+    let s = '';
+    ['0', '1 ms', '2 ms'].forEach((label, i) => {
+      const x = x0 + w * i / 2;
+      s += line(x, 40, x, 522, C.faint, 1.2, '4 7');
+      s += txt(x, 546, label, C.soft, 19, 'middle', 600);
+    });
+    tracks.forEach(tr => {
+      s += txt(x0, tr.y - tr.amp - 14, tr.title, tr.col, 22, 'start', 700);
+      s += line(x0, tr.y, x1, tr.y, tr.zero ? C.ink : C.soft, tr.zero ? 1.8 : 1.3, tr.zero ? '' : '5 5');
+      s += txt(x0 - 12, tr.y + 6, tr.dc, tr.col, 20, 'end', 700);
+      s += path(sinePts(x0, tr.y, w, tr.amp, 2), tr.col, 3);
+      s += txt(x1 + 12, tr.y - tr.amp + 6, tr.hi, tr.col, 19, 'start', 600);
+      s += txt(x1 + 12, tr.y + tr.amp + 6, tr.lo, tr.col, 19, 'start', 600);
+    });
+    s += txt(355, 133, 'C1 blocks the 3.3 V · R1/R2/R3 lift it to Vs/2 = 10 V', C.red, 19, 'middle', 600);
+    s += txt(355, 243, '× G = 33.35  →  0.2 Vp × 33.35 = 6.67 Vp', C.red, 19, 'middle', 600);
+    s += txt(355, 392, 'C7 blocks the 10 V DC → centred on 0 V again', C.red, 19, 'middle', 600);
+    return svgBox(W, H, s, 'Ex 3 node waveforms');
+  }
+
+  // Ex 4.3 — clipping at pin 4 (Vs = 12 V, 0.5 Vp input)
+  function skEx43() {
+    const W = 700, H = 310, x0 = 150, x1 = 600, w = x1 - x0;
+    const V = v => 255 - v * (200 / 12);
+    const ampIdeal = 16.7 * (200 / 12);
+    let s = '';
+    s += line(x0, V(12), x1, V(12), C.red, 2.2);
+    s += line(x0, V(10.5), x1, V(10.5), C.red, 1.3, '6 6');
+    s += line(x0, V(6), x1, V(6), C.soft, 1.4, '5 5');
+    s += line(x0, V(1.5), x1, V(1.5), C.red, 1.3, '6 6');
+    s += line(x0, V(0), x1, V(0), C.ink, 2.2);
+    s += path(sinePts(x0, V(6), w, ampIdeal, 1), C.faint, 2, '7 6');
+    s += path(sinePts(x0, V(6), w, ampIdeal, 1, V(10.5), V(1.5)), C.orange, 3.4);
+    s += txt(x0 - 12, V(12) + 6, '12 V = +Vs', C.red, 18, 'end');
+    s += txt(x0 - 12, V(10.5) + 8, '≈ 10.5 V (real)', C.red, 17, 'end', 500);
+    s += txt(x0 - 12, V(6) + 6, '6 V = Vs/2', C.ink, 18, 'end', 700);
+    s += txt(x0 - 12, V(1.5) + 2, '≈ 1.5 V (real)', C.red, 17, 'end', 500);
+    s += txt(x0 - 12, V(0) + 8, '0 V', C.ink, 18, 'end');
+    s += txt(x0 + w * 0.25, V(10.5) - 5, 'flat top → clipped!', C.orange, 20, 'middle', 700);
+    s += txt(x0 + w * 0.75, V(1.5) + 20, 'flat bottom → clipped!', C.orange, 20, 'middle', 700);
+    s += txt(x0 + w * 0.74, V(10.5) - 5, '- - ideal ±16.7 V cannot fit', C.soft, 17, 'middle', 500);
+    ['0', 'T/2', 'T = 1 ms'].forEach((label, i) => { s += txt(x0 + w * i / 2, H - 14, label, C.soft, 18, 'middle'); });
+    return svgBox(W, H, s, 'Ex 4.3 clipping at pin 4');
+  }
+
+  // Ex 6.2 — input high-pass filter C1–R3
+  function skEx62() {
+    const W = 700, H = 320, x0 = 100, x1 = 640, yTop = 52, yBot = 270;
+    const X = logScale(0.1, 1e5, x0, x1);
+    const Y = v => 70 - v * 5;
+    const fc = 3.29;
+    const Hf = f => dB((f / fc) / Math.sqrt(1 + (f / fc) ** 2));
+    let s = bodeAxes(X, Y, [[0.1, '0.1'], [1, '1'], [10, '10'], [100, '100'], [1e3, '1k'], [1e4, '10k'], [1e5, '100k Hz']],
+      [[0, '0 dB'], [-20, '−20'], [-40, '−40 dB']], x0, x1, yTop, yBot);
+    s += path(`M${n1(X(0.1))} ${n1(Y(dB(0.1 / fc)))} L${n1(X(fc))} ${n1(Y(0))} L${n1(X(1e5))} ${n1(Y(0))}`, C.soft, 1.6, '7 6');
+    s += path(logCurve(Hf, 0.1, 1e5, X, Y), C.blue, 3.3);
+    // slope triangle over one decade
+    const yA = Y(dB(0.1 / fc)), yB = Y(dB(1 / fc));
+    s += line(X(0.1), yA, X(1), yA, C.red, 1.6) + line(X(1), yA, X(1), yB, C.red, 1.6);
+    s += txt((X(0.1) + X(1)) / 2, yA + 20, '×10 in f', C.red, 17, 'middle');
+    s += txt(X(1) + 8, (yA + yB) / 2 + 6, '+20 dB', C.red, 18, 'start', 700);
+    s += line(X(fc), Y(-3), X(fc), yBot, C.orange, 1.5, '4 5');
+    s += dot(X(fc), Y(-3), C.orange);
+    s += txt(X(fc) + 12, Y(-3) + 28, 'fc ≈ 3.3 Hz (−3 dB)', C.orange, 20, 'start', 700);
+    s += txt(X(1e3), Y(0) - 10, 'passband ≈ 0 dB', C.blue, 19, 'middle', 700);
+    s += txt(360, 170, 'below fc: +20 dB per decade', C.blue, 20, 'start', 700);
+    s += txt(360, 200, '0.33 Hz → −20 dB · 0.1 Hz → −30 dB', C.soft, 18, 'start', 500);
+    return svgBox(W, H, s, 'Ex 6.2 input high-pass Bode plot');
+  }
+
+  // Ex 7.2 — output capacitor C7 with 8 Ω vs 4 Ω
+  function skEx72() {
+    const W = 700, H = 320, x0 = 100, x1 = 640, yTop = 52, yBot = 250;
+    const X = logScale(1, 2e4, x0, x1);
+    const Y = v => 70 - v * 6;
+    const f8 = 19.9, f4 = 39.8;
+    const hp = fc => f => dB((f / fc) / Math.sqrt(1 + (f / fc) ** 2));
+    let s = `<rect x="${n1(X(f8))}" y="${yTop}" width="${n1(X(f4) - X(f8))}" height="${yBot - yTop}" fill="${C.pink}" opacity=".6"/>`;
+    s += bodeAxes(X, Y, [[1, '1'], [10, '10'], [100, '100'], [1e3, '1k'], [2e4, '20k Hz']],
+      [[0, '0 dB'], [-10, '−10'], [-20, '−20'], [-30, '−30 dB']], x0, x1, yTop, yBot);
+    s += path(logCurve(hp(f8), 1, 2e4, X, Y), C.blue, 3.3);
+    s += path(logCurve(hp(f4), 1, 2e4, X, Y), C.red, 3.3, '9 6');
+    s += dot(X(f8), Y(-3), C.blue) + dot(X(f4), Y(-3), C.red);
+    s += txt(X(f8), yBot + 46, '20', C.blue, 18, 'middle', 700) + txt(X(f4), yBot + 46, '40', C.red, 18, 'middle', 700);
+    s += txt(380, 150, '— 8 Ω speaker: fc ≈ 20 Hz', C.blue, 20, 'start', 700);
+    s += txt(380, 180, '- - 4 Ω speaker: fc ≈ 40 Hz', C.red, 20, 'start', 700);
+    s += txt(380, 222, '4 Ω loses more bass!', C.red, 23, 'start', 700);
+    return svgBox(W, H, s, 'Ex 7.2 output capacitor 8 vs 4 Ohm');
+  }
+
+  // Ex 8.2 — feedback network: zero at f1, pole at f2
+  function skEx82() {
+    const W = 700, H = 350, x0 = 100, x1 = 640, yTop = 52, yBot = 280;
+    const X = logScale(0.01, 1000, x0, x1);
+    const Y = v => 262 - v * 5.8;
+    const f1 = 1 / (2 * Math.PI * 22680 * 22e-6), f2 = 1 / (2 * Math.PI * 680 * 22e-6);
+    const G = f => dB(Math.hypot(1, f / f1) / Math.hypot(1, f / f2));
+    const gHi = dB(1 + 22000 / 680);
+    let s = `<rect x="${x0}" y="${yTop}" width="${n1(X(0.1) - x0)}" height="${yBot - yTop}" fill="${C.gray}" opacity=".85"/>`;
+    s += bodeAxes(X, Y, [[0.01, '0.01'], [0.1, '0.1'], [1, '1'], [10, '10'], [100, '100'], [1000, '1k Hz']],
+      [[0, '0 dB'], [10, '10'], [20, '20'], [gHi, '30.5 dB']], x0, x1, yTop, yBot);
+    s += path(`M${n1(X(0.01))} ${n1(Y(0))} L${n1(X(f1))} ${n1(Y(0))} L${n1(X(f2))} ${n1(Y(gHi))} L${n1(X(1000))} ${n1(Y(gHi))}`, C.soft, 1.6, '7 6');
+    s += path(logCurve(G, 0.01, 1000, X, Y), C.green, 3.3);
+    s += line(X(f1), Y(G(f1)), X(f1), yBot, C.purple, 1.5, '4 5') + line(X(f2), Y(G(f2)), X(f2), yBot, C.orange, 1.5, '4 5');
+    s += dot(X(f1), Y(G(f1)), C.purple) + dot(X(f2), Y(G(f2)), C.orange);
+    s += txt(X(f1), yBot + 48, 'f1 ≈ 0.32 Hz', C.purple, 19, 'middle', 700);
+    s += txt(X(f2), yBot + 48, 'f2 ≈ 10.6 Hz', C.orange, 19, 'middle', 700);
+    s += txt(x0 + 8, Y(0) - 10, '×1 = 0 dB (DC)', C.purple, 19, 'start', 700);
+    s += txt(X(100), Y(gHi) - 10, '×33.35 = 30.5 dB', C.green, 19, 'middle', 700);
+    s += txt(112, 118, 'f1 = 1/(2π(R4+R5)C4)', C.purple, 19, 'start', 700);
+    s += txt(112, 142, 'zero → gain starts rising', C.soft, 17, 'start', 500);
+    s += txt(455, 170, 'f2 = 1/(2π R4 C4)', C.orange, 19, 'start', 700);
+    s += txt(455, 194, 'pole → gain flattens', C.soft, 17, 'start', 500);
+    s += txt(320, 240, '+20 dB/dec in between', C.green, 19, 'start', 700);
+    s += txt(x0 + 6, yTop + 18, 'outside 0.1 Hz', C.soft, 15, 'start', 500);
+    return svgBox(W, H, s, 'Ex 8.2 feedback network Bode plot');
+  }
+
+  // Ex 8.3 — C4 shorted: pin 4 stuck at the positive rail
+  function skEx83() {
+    const W = 700, H = 280, x0 = 130, x1 = 600, w = x1 - x0;
+    let s = '';
+    s += line(x0, 60, x1, 60, C.red, 1.6, '6 6');
+    s += line(x0, 145, x1, 145, C.soft, 1.4, '5 5');
+    s += line(x0, 230, x1, 230, C.ink, 2.2);
+    s += path(sinePts(x0, 145, w, 30, 2), C.faint, 2, '6 6');
+    s += line(x0, 74, x1, 74, C.red, 5);
+    s += txt(x0 - 12, 66, '+Vs', C.red, 19, 'end', 700);
+    s += txt(x0 - 12, 151, 'Vs/2', C.ink, 19, 'end', 700);
+    s += txt(x0 - 12, 236, '0 V', C.ink, 19, 'end', 700);
+    s += txt(x0 + w / 2, 106, 'pin 4 stuck ≈ Vs − 1.5 V → no music!', C.red, 22, 'middle', 700);
+    s += txt(x0 + w / 2, 200, '(faint: what you would see if C4 were OK)', C.soft, 17, 'middle', 500);
+    s += txt(x0 + w / 2, 262, 'DC gain = 33.35 → wants 33.35 × Vs/2 ≫ Vs', C.ink, 19, 'middle', 600);
+    return svgBox(W, H, s, 'Ex 8.3 C4 shorted, output saturated');
+  }
+
+  const SKETCHES = [
+    {
+      ex: 'Ex 2.3', tape: 'tape-pink', title: 'Wrong divider → asymmetric clipping',
+      ja: 'R1 = 33 kΩ・R2 = 22 kΩ の誤実装（Vs = 15 V）：中心が 6.0 V に下がり、下半分が先にクリップ',
+      draw: skEx23,
+      tex: [String.raw`V_{\text{pin4}} = V_S\,\frac{R_2}{R_1 + R_2} = 15 \times \frac{22}{33 + 22} = 6.0\ \text{V}`],
+      must: [['New DC level 6.0 V (not 7.5 V)', '中心は 6.0 V（7.5 V ではない）'], ['Bottom half clips first', '下半分が先にクリップ'],
+        ['Headroom: 6 V down < 9 V up', '余裕：下 6 V ＜ 上 9 V']]
+    },
+    {
+      ex: 'Ex 3.1–3.3', tape: '', title: 'Signals in time at each node',
+      ja: '各ノードの時間波形（Vs = 20 V、入力 0.2 Vp・1 kHz ＋ 3.3 V DC、2 周期）',
+      draw: skEx3,
+      tex: [String.raw`V_{\text{pin4,peak}} = G\,V_{\text{in,peak}} = 33.35 \times 0.2 = 6.67\ \text{V}`,
+        String.raw`v_{\text{pin4}}:\ 10 \pm 6.67\ \text{V} \;\Rightarrow\; 3.33 \ldots 16.67\ \text{V}`],
+      must: [['Time axis: 2 periods = 2 ms', '時間軸：2 周期 = 2 ms'], ['Pin 1: same 0.2 Vp, DC moved 3.3 V → 10 V', 'Pin 1：振幅そのまま、DC だけ 3.3 → 10 V'],
+        ['Pin 4: DC 10 V, max 16.67 V, min 3.33 V', 'Pin 4：中心 10 V・最大 16.67 V・最小 3.33 V'], ['Speaker: centred on 0 V, ±6.67 V', 'スピーカー：0 V 中心・±6.67 V']]
+    },
+    {
+      ex: 'Ex 4.3', tape: 'tape-blue', title: 'Clipping at pin 4',
+      ja: 'Vs = 12 V で入力 0.5 Vp：理想 ±16.7 V は入りきらず、上下が平らにクリップ',
+      draw: skEx43,
+      tex: [String.raw`33.35 \times 0.5\ \text{V} = 16.7\ \text{V}\ \gg\ 6\ \text{V headroom} \;\Rightarrow\; \text{clipping}`],
+      must: [['Centre = Vs/2 = 6 V', '中心 = Vs/2 = 6 V'], ['Rails 12 V and 0 V (real IC ≈ 10.5 V / 1.5 V)', '電源レール 12 V と 0 V（実 IC は約 10.5 V / 1.5 V）'],
+        ['Flat tops and bottoms = clipping', '平らな山と谷 = クリッピング']]
+    },
+    {
+      ex: 'Ex 6.2', tape: 'tape-green', title: 'Input filter C1–R3 (Bode plot)',
+      ja: '入力 HPF の利得-周波数特性（0.1 Hz〜100 kHz、対数軸）',
+      draw: skEx62,
+      tex: [String.raw`f_c = \frac{1}{2\pi R_3 C_1} = \frac{1}{2\pi\,(22\,\text{k}\Omega)(2.2\,\mu\text{F})} \approx 3.3\ \text{Hz}`],
+      must: [['Passband 0 dB', '通過帯域 0 dB'], ['fc ≈ 3.3 Hz at −3 dB', 'fc ≈ 3.3 Hz で −3 dB'],
+        ['Slope below fc: +20 dB/decade', 'fc より下は +20 dB/decade'], ['Log frequency axis', '周波数軸は対数']]
+    },
+    {
+      ex: 'Ex 7.2', tape: 'tape-pink', title: 'Output capacitor C7: 8 Ω vs 4 Ω',
+      ja: 'C7 = 1000 µF の出力 HPF：4 Ω だと fc が 2 倍の 40 Hz になり低音が減る',
+      draw: skEx72,
+      tex: [String.raw`f_c = \frac{1}{2\pi R_L C_7}:\quad 8\,\Omega \to 19.9\ \text{Hz},\qquad 4\,\Omega \to 39.8\ \text{Hz}`],
+      must: [['8 Ω: fc ≈ 20 Hz', '8 Ω：fc ≈ 20 Hz'], ['4 Ω: fc ≈ 40 Hz', '4 Ω：fc ≈ 40 Hz'],
+        ['Both +20 dB/decade below fc', 'どちらも fc 以下で +20 dB/decade'], ['4 Ω loses more bass', '4 Ω の方が低音を失う']]
+    },
+    {
+      ex: 'Ex 8.2', tape: '', title: 'What C4 does: two corner frequencies',
+      ja: 'C4 による帰還回路の特性：0 dB から上がり始める f1 と、30.5 dB で平らになる f2',
+      draw: skEx82,
+      tex: [String.raw`G(f) = \frac{1 + j f/f_1}{1 + j f/f_2}`,
+        String.raw`f_1 = \frac{1}{2\pi (R_4 + R_5) C_4} \approx 0.32\ \text{Hz},\qquad f_2 = \frac{1}{2\pi R_4 C_4} \approx 10.6\ \text{Hz}`],
+      must: [['DC gain ×1 = 0 dB', 'DC 利得 ×1 = 0 dB'], ['f1 ≈ 0.32 Hz and f2 ≈ 10.6 Hz', 'f1 ≈ 0.32 Hz と f2 ≈ 10.6 Hz'],
+        ['+20 dB/decade between them', '間は +20 dB/decade'], ['Passband ×33.35 = 30.5 dB', '通過帯域 ×33.35 = 30.5 dB']]
+    },
+    {
+      ex: 'Ex 8.3', tape: 'tape-blue', title: 'Fault: C4 shorted by a wire',
+      ja: 'C4 を導線で短絡：DC 利得も 33.35 倍になり Pin 4 は + 側に張り付く',
+      draw: skEx83,
+      tex: [String.raw`G_{\text{DC}} = 1 + \frac{R_5}{R_4} = 33.35 \;\Rightarrow\; 33.35 \times \frac{V_S}{2} \gg V_S \;\Rightarrow\; \text{saturation at } +V_S`],
+      must: [['Flat line at the + rail', '+ 側レールに張り付いた水平線'], ['No sine wave visible', '正弦波は見えない'],
+        ['Reason: DC gain becomes 33.35', '理由：DC 利得が 33.35 倍になる']]
+    }
+  ];
+
+  function renderSketches() {
+    if (state.sketchesBuilt) return;
+    const box = $('#sketchBox');
+    SKETCHES.forEach(sk => {
+      const card = document.createElement('article');
+      card.className = `card sk-card ${sk.tape}`.trim();
+      card.innerHTML =
+        `<span class="topic topic-yellow">${esc(sk.ex)}</span>` +
+        `<h3>${fmt(sk.title)}</h3>` +
+        `<p class="sk-ja jp">${fmt(sk.ja)}</p>` +
+        `<figure class="sk-figure">${sk.draw()}<div class="sk-cover">🙈 Draw it on paper first — tap to reveal<span>まず紙に描いてからタップ</span></div></figure>` +
+        `<div class="formula"></div>` +
+        `<div class="must-title">✓ Must label · 必ず書くラベル</div>` +
+        `<ul class="must">${sk.must.map(([en, ja]) => `<li>${fmt(en)} <span class="jp">· ${fmt(ja)}</span></li>`).join('')}</ul>`;
+      const f = $('.formula', card);
+      sk.tex.forEach(src => f.appendChild(tex(src, true)));
+      $('.sk-figure', card).addEventListener('click', e => {
+        if (state.practice) e.currentTarget.classList.toggle('revealed');
+      });
+      $$('.must li', card).forEach(li => li.addEventListener('click', () => li.classList.toggle('done')));
+      box.appendChild(card);
+    });
+    state.sketchesBuilt = true;
+  }
+
+  function togglePractice() {
+    state.practice = !state.practice;
+    $('#sketchBox').classList.toggle('practice', state.practice);
+    $$('#sketchBox .sk-figure').forEach(f => f.classList.remove('revealed'));
+    const btn = $('#btnPractice');
+    btn.classList.toggle('on', state.practice);
+    btn.textContent = state.practice ? '👀 Show all sketches' : '🙈 Practice mode: hide sketches';
+  }
+
+  /* ==========================================================
+     Random calculation drill (patterns from Official Ex 2–8)
+     ========================================================== */
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const fx = (v, d = 2) => Number(v).toFixed(d);
+  const drill = { current: null, type: -1, no: 0, right: 0, total: 0, checked: false };
+
+  const DRILLS = [
+    () => {
+      const Vs = pick([12, 15, 18, 20, 24]), R1 = pick([10, 22, 33, 47]), R2 = pick([10, 22, 33]);
+      const ans = Vs * R2 / (R1 + R2);
+      const note = R1 > R2 ? ['Bias below Vs/2 → bottom half clips first', '中心が Vs/2 より下 → 下半分が先にクリップ']
+        : R1 < R2 ? ['Bias above Vs/2 → top half clips first', '中心が Vs/2 より上 → 上半分が先にクリップ']
+          : ['Exactly Vs/2 → symmetric clipping', 'ちょうど Vs/2 → 上下対称にクリップ'];
+      return {
+        tag: 'Ex 2 · DC bias point', unit: 'V', ans, dp: 2, note,
+        en: `Vs = ${Vs} V, R1 = ${R1} kΩ, R2 = ${R2} kΩ. What is the DC voltage at pin 4?`,
+        ja: `Vs = ${Vs} V、R1 = ${R1} kΩ、R2 = ${R2} kΩ のとき、Pin 4 の DC 電圧は？`,
+        tex: String.raw`V_{\text{pin4}} = V_S\,\frac{R_2}{R_1 + R_2} = ${Vs} \times \frac{${R2}}{${R1} + ${R2}} = ${fx(ans)}\ \text{V}`
+      };
+    },
+    () => {
+      const db = pick([24, 25, 26, 28, 30, 32]), R4 = pick([470, 680, 1000]);
+      const G = Math.pow(10, db / 20), ans = (G - 1) * R4 / 1000;
+      return {
+        tag: 'Ex 5.1 · design R5 for a target gain', unit: 'kΩ', ans, dp: 2,
+        en: `Target gain ${db} dB with R4 = ${R4} Ω. What R5 do you need (in kΩ)?`,
+        ja: `R4 = ${R4} Ω のまま利得を ${db} dB にしたい。必要な R5 [kΩ] は？`,
+        tex: String.raw`G = 10^{${db}/20} = ${fx(G)},\qquad R_5 = (G - 1)\,R_4 = ${fx(G - 1)} \times ${R4}\,\Omega = ${fx(ans)}\ \text{k}\Omega`
+      };
+    },
+    () => {
+      const db = pick([24, 25, 26, 28]);
+      const G = Math.pow(10, db / 20), R4 = 22000 / (G - 1), ans = R4 / 1000;
+      const f = 1 / (2 * Math.PI * R4 * 22e-6);
+      return {
+        tag: 'Ex 5.2 · design R4 (R5 = 22 kΩ)', unit: 'kΩ', ans, dp: 2,
+        note: [`C4–R4 corner moves to ≈ ${fx(f, 1)} Hz`, `C4–R4 の折れ点は約 ${fx(f, 1)} Hz に移動`],
+        en: `Keep R5 = 22 kΩ. What R4 gives a gain of ${db} dB (in kΩ)?`,
+        ja: `R5 = 22 kΩ のまま利得 ${db} dB にする R4 [kΩ] は？`,
+        tex: String.raw`G = 10^{${db}/20} = ${fx(G)},\qquad R_4 = \frac{R_5}{G - 1} = \frac{22\,\text{k}\Omega}{${fx(G - 1)}} = ${fx(ans)}\ \text{k}\Omega`
+      };
+    },
+    () => {
+      const RL = pick([4, 6.8, 8, 16]), C7 = pick([470, 1000, 2200]);
+      const ans = 1 / (2 * Math.PI * RL * C7 * 1e-6);
+      return {
+        tag: 'Ex 7.1 · output HPF cutoff', unit: 'Hz', ans, dp: 1,
+        en: `C7 = ${C7} µF with an RL = ${RL} Ω speaker. What is the cutoff frequency fc (in Hz)?`,
+        ja: `C7 = ${C7} µF、スピーカー RL = ${RL} Ω のとき、遮断周波数 fc [Hz] は？`,
+        tex: String.raw`f_c = \frac{1}{2\pi R_L C_7} = \frac{1}{2\pi\,(${RL}\,\Omega)(${C7}\,\mu\text{F})} = ${fx(ans, 1)}\ \text{Hz}`
+      };
+    },
+    () => {
+      const RL = pick([4, 6, 8]), fc = pick([15, 20, 25, 30]);
+      const ans = 1e6 / (2 * Math.PI * RL * fc);
+      return {
+        tag: 'Ex 7.3 · size C7 for a target fc', unit: 'µF', ans, dp: 0,
+        en: `RL = ${RL} Ω speaker. What is the minimum C7 (in µF) for fc ≤ ${fc} Hz?`,
+        ja: `RL = ${RL} Ω のスピーカーで fc ≤ ${fc} Hz にするための最小 C7 [µF] は？`,
+        tex: String.raw`C_7 \ge \frac{1}{2\pi R_L f_c} = \frac{1}{2\pi\,(${RL}\,\Omega)(${fc}\ \text{Hz})} = ${fx(ans, 0)}\ \mu\text{F}`
+      };
+    },
+    () => {
+      const Vin = pick([0.05, 0.08, 0.1, 0.12, 0.15]), RL = pick([4, 6.8, 8]);
+      const Vp = Vin * 33.353, ans = Vp * Vp / (2 * RL);
+      return {
+        tag: 'Ex 4.2 · speaker power', unit: 'W', ans, dp: 2,
+        en: `Standard gain G = 33.35, input ${Vin} V peak, RL = ${RL} Ω (no clipping). What is the speaker power P (in W)?`,
+        ja: `標準利得 G = 33.35、入力 ${Vin} Vp、RL = ${RL} Ω（クリップなし）のスピーカー電力 P [W] は？`,
+        tex: String.raw`V_{\text{peak}} = 33.35 \times ${Vin} = ${fx(Vp)}\ \text{V},\qquad P = \frac{V_{\text{peak}}^2}{2R_L} = \frac{${fx(Vp)}^2}{2 \times ${RL}} = ${fx(ans)}\ \text{W}`
+      };
+    },
+    () => {
+      const fc = pick([1, 2, 3, 5]), R3 = pick([10, 22, 33, 47]);
+      const ans = 1e6 / (2 * Math.PI * R3 * 1e3 * fc);
+      return {
+        tag: 'Ex 6.3 · size C1 for the input HPF', unit: 'µF', ans, dp: 2,
+        en: `R3 = ${R3} kΩ. What is the minimum C1 (in µF) for an input cutoff fc ≤ ${fc} Hz?`,
+        ja: `R3 = ${R3} kΩ で入力遮断周波数 fc ≤ ${fc} Hz にするための最小 C1 [µF] は？`,
+        tex: String.raw`C_1 \ge \frac{1}{2\pi R_3 f_c} = \frac{1}{2\pi\,(${R3}\,\text{k}\Omega)(${fc}\ \text{Hz})} = ${fx(ans)}\ \mu\text{F}`
+      };
+    },
+    () => {
+      const R5 = pick([10, 15, 22, 33, 47]), R4 = pick([470, 680, 1000]);
+      const G = 1 + R5 * 1000 / R4, ans = dB(G);
+      const note = ans < 24 ? ['Below 24 dB → TDA2050 may oscillate!', '24 dB 未満 → TDA2050 が発振する恐れ！'] : null;
+      return {
+        tag: 'Ex 4.1 · gain in dB', unit: 'dB', ans, dp: 2, note,
+        en: `R5 = ${R5} kΩ, R4 = ${R4} Ω. What is the voltage gain in dB?`,
+        ja: `R5 = ${R5} kΩ、R4 = ${R4} Ω のとき、電圧利得は何 dB？`,
+        tex: String.raw`G = 1 + \frac{R_5}{R_4} = 1 + \frac{${R5}\,\text{k}\Omega}{${R4}\,\Omega} = ${fx(G)},\qquad 20\log_{10}(${fx(G)}) = ${fx(ans)}\ \text{dB}`
+      };
+    },
+    () => {
+      const R4 = pick([470, 680, 1000, 1500]), C4 = pick([10, 22, 47]);
+      const ans = 1 / (2 * Math.PI * R4 * C4 * 1e-6);
+      return {
+        tag: 'Ex 8 · C4–R4 corner f2', unit: 'Hz', ans, dp: 2,
+        en: `R4 = ${R4} Ω, C4 = ${C4} µF. What is the corner frequency f2 = 1/(2πR4C4) (in Hz)?`,
+        ja: `R4 = ${R4} Ω、C4 = ${C4} µF のとき、折れ点 f2 = 1/(2πR4C4) [Hz] は？`,
+        tex: String.raw`f_2 = \frac{1}{2\pi R_4 C_4} = \frac{1}{2\pi\,(${R4}\,\Omega)(${C4}\,\mu\text{F})} = ${fx(ans)}\ \text{Hz}`
+      };
+    }
+  ];
+
+  function newDrill() {
+    let t;
+    do { t = Math.floor(Math.random() * DRILLS.length); } while (t === drill.type && DRILLS.length > 1);
+    drill.type = t;
+    drill.current = DRILLS[t]();
+    drill.no++;
+    drill.checked = false;
+    const d = drill.current;
+    $('#drillTag').textContent = d.tag;
+    $('#drillNo').textContent = `Problem #${drill.no}`;
+    $('#drillEn').innerHTML = fmt(d.en);
+    $('#drillJa').innerHTML = fmt(d.ja);
+    $('#drillUnit').textContent = d.unit;
+    $('#drillInput').value = '';
+    $('#drillResult').hidden = true;
+    $('#drillResult').innerHTML = '';
+  }
+
+  function checkDrill() {
+    const d = drill.current;
+    if (!d) return;
+    const res = $('#drillResult');
+    const val = parseFloat($('#drillInput').value.trim().replace(',', '.'));
+    res.hidden = false;
+    if (Number.isNaN(val)) {
+      res.className = 'result bad';
+      res.innerHTML = '<p class="verdict-line">Enter a number first · 数値を入れてね</p>';
+      return;
+    }
+    const ok = Math.abs(val - d.ans) / Math.max(Math.abs(d.ans), 1e-9) <= 0.03;
+    if (!drill.checked) {
+      drill.total++;
+      if (ok) drill.right++;
+      drill.checked = true;
+    }
+    res.className = 'result ' + (ok ? 'ok' : 'bad');
+    res.innerHTML =
+      `<p class="verdict-line">${ok ? '✓ Correct! 正解' : '✗ Not quite · 惜しい'} — answer ≈ ${fx(d.ans, d.dp)} ${esc(d.unit)}</p>` +
+      `<div class="formula"></div>` +
+      (d.note ? `<p class="drill-note">${fmt(d.note[0])} · <span class="jp">${fmt(d.note[1])}</span></p>` : '');
+    $('.formula', res).appendChild(tex(d.tex, true));
+    $('#drillScore').textContent = `Score ${drill.right} / ${drill.total}`;
+  }
+
+  /* ---------- mode switching ---------- */
+  function setMode(mode) {
+    if (!MODES.includes(mode)) mode = 'quiz';
+    state.mode = mode;
+    $$('.tab').forEach(t => {
+      const on = t.dataset.mode === mode;
+      t.classList.toggle('active', on);
+      if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+    });
+    const quizLike = mode === 'quiz' || mode === 'flash';
+    $('#toolbar').hidden = !(quizLike || mode === 'list');
+    $('#view-quiz').hidden = !quizLike;
+    $('#view-sketch').hidden = mode !== 'sketch';
+    $('#view-drill').hidden = mode !== 'drill';
+    $('#view-list').hidden = mode !== 'list';
+    if (quizLike) renderQuiz();
+    else if (mode === 'list') renderList();
+    else if (mode === 'sketch') renderSketches();
+    else if (mode === 'drill' && !drill.current) newDrill();
+  }
+
+  function onKey(e) {
+    if (e.target.closest('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (state.mode !== 'quiz' && state.mode !== 'flash') return;
+    if (e.key === 'ArrowRight') { next(); return; }
+    if (e.key === 'ArrowLeft') { prev(); return; }
+    if (state.mode === 'quiz') {
+      if (/^[1-4]$/.test(e.key)) choose(Number(e.key) - 1);
+      else if (/^[a-d]$/i.test(e.key)) choose('abcd'.indexOf(e.key.toLowerCase()));
+    } else if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      reveal();
+    }
+  }
+
+  function init() {
+    if (!QUESTIONS.length) {
+      $('#qMain').textContent = 'Question bank failed to load (assets/questions.js).';
+      return;
+    }
+    renderSheet();
+    $$('.seg button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+    $('#filterSel').addEventListener('change', applyFilter);
+    $('#btnShuffle').addEventListener('click', shuffleDeck);
+    $('#btnFlag').addEventListener('click', toggleFlag);
+    $('#btnPrev').addEventListener('click', prev);
+    $('#btnNext').addEventListener('click', next);
+    $('#btnReveal').addEventListener('click', reveal);
+    $('#btnDrillCheck').addEventListener('click', checkDrill);
+    $('#btnDrillNext').addEventListener('click', newDrill);
+    $('#drillInput').addEventListener('keydown', e => { if (e.key === 'Enter') checkDrill(); });
+    $('#btnOpenAll').addEventListener('click', () => $$('#listBox details').forEach(d => { d.open = true; }));
+    $('#btnCloseAll').addEventListener('click', () => $$('#listBox details').forEach(d => { d.open = false; }));
+    $('#btnPractice').addEventListener('click', togglePractice);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('hashchange', () => setMode(location.hash.slice(1)));
+    updateLangButtons();
+    setMode(location.hash.slice(1) || 'quiz');
+  }
+
+  // exposed for quick manual checks in the browser console
+  window.eceNotebook = { state, choose, reveal, setMode, setLang };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
