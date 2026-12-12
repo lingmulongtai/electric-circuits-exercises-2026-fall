@@ -1,10 +1,700 @@
 /*
- * ECE In-Class Test Notebook - question bank (40 questions).
- * Fields: en/ja (question), choices/choicesJa (4 options, index "correct" is right),
- * ans/ansJa (model answers), kw (key terms), f (KaTeX display formulas).
- * Edit this file to change questions; index.html and assets/app.js read it directly.
+ * ECE In-Class Test Notebook — 60 questions (Lv.1 Basics -> Lv.2 Standard -> Lv.3 Exam).
+ * Each question links to a Step 0–6 lesson (field "lesson") and carries a gentle hint ("hint").
  */
 window.QUESTIONS = [
+  {
+    "id": 101,
+    "code": "B1",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 0,
+    "en": "Which signal is DC (direct current) and which is AC (alternating current)?",
+    "ja": "直流（DC）と交流（AC）の違いとして正しいのはどれ？",
+    "hint": "電池みたいに「ずっと一定の高さ」が DC、音楽みたいに「上下に揺れる波」が AC。",
+    "ans": "DC is a steady voltage that stays constant over time (like a 15 V power supply), while AC oscillates up and down over time (like an audio/music waveform).",
+    "ansJa": "DC（直流）は時間がたっても一定の電圧（15 V 電源など）、AC（交流）は時間とともに上下に揺れる波（音楽・音声信号など）。",
+    "kw": [
+      "DC = steady voltage",
+      "AC = oscillating wave",
+      "music is AC"
+    ],
+    "choices": [
+      "DC is a steady constant voltage; AC is a wave that varies over time (like music).",
+      "DC is music and voice; AC is a flat battery voltage.",
+      "DC only flows through speakers; AC only comes from batteries.",
+      "DC and AC mean the exact same thing."
+    ],
+    "choicesJa": [
+      "DC はずっと一定の電圧、AC は音楽のように時間とともに上下に揺れる波。",
+      "DC が音楽や声で、AC が乾電池のような平らな電圧。",
+      "DC はスピーカー専用で、AC は乾電池からしか出ない。",
+      "DC と AC はまったく同じ意味。"
+    ],
+    "correct": 0,
+    "f": [
+      "\\text{DC: } v(t) = V_0\\ (\\text{const.}),\\qquad \\text{AC: } v(t) = V_p \\sin(2\\pi f t)"
+    ]
+  },
+  {
+    "id": 102,
+    "code": "B2",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 0,
+    "en": "Two equal resistors (R1 = 22 kΩ, R2 = 22 kΩ) are connected in series between +12 V and GND (0 V). What is the voltage at the midpoint?",
+    "ja": "+12 V と GND（0 V）の間に同じ抵抗 2 本（22 kΩ と 22 kΩ）を直列につなぐと、真ん中の点の電圧は何 V？",
+    "hint": "同じ大きさの抵抗 2 本で分け合うので、ちょうど半分（Vs / 2）になるよ！",
+    "ans": "Since R1 = R2, the voltage divider splits 12 V exactly in half: V = 12 × 22/(22+22) = 6.0 V.",
+    "ansJa": "同じ抵抗 2 本の分圧なので、12 V のちょうど半分の 6.0 V になる。",
+    "kw": [
+      "voltage divider",
+      "R1 = R2 → Vs/2",
+      "6.0 V"
+    ],
+    "choices": [
+      "6.0 V (half of 12 V)",
+      "12.0 V (same as the supply)",
+      "0 V (same as ground)",
+      "24.0 V (double the supply)"
+    ],
+    "choicesJa": [
+      "6.0 V（12 V のちょうど半分）",
+      "12.0 V（電源そのまま）",
+      "0 V（GND と同じ）",
+      "24.0 V（電源の 2 倍）"
+    ],
+    "correct": 0,
+    "f": [
+      "V = V_S \\times \\frac{R_2}{R_1 + R_2} = 12 \\times \\frac{22}{22 + 22} = 6.0\\ \\text{V}"
+    ]
+  },
+  {
+    "id": 103,
+    "code": "B3",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 0,
+    "en": "What does \"GND\" (Ground) mean in a circuit schematic?",
+    "ja": "回路図に出てくる「GND（グラウンド）」とは何のこと？",
+    "hint": "建物の「地面（高さ 0 m）」と同じで、すべての電圧を測るときの基準点だよ。",
+    "ans": "GND is the 0 V reference point of the circuit. All other node voltages (like +15 V or +7.5 V) are measured relative to GND.",
+    "ansJa": "回路の 0 V の基準点（地面）のこと。+15 V や +7.5 V など他の点の電圧はすべて GND を基準に測る。",
+    "kw": [
+      "0 V reference",
+      "common return"
+    ],
+    "choices": [
+      "The 0 V reference point that all voltages in the circuit are measured against.",
+      "The highest positive voltage (+Vs) in the circuit.",
+      "A special type of resistor that amplifies sound.",
+      "The speaker cone that produces sound."
+    ],
+    "choicesJa": [
+      "回路内のすべての電圧を測る基準になる「0 V の点」。",
+      "回路の中で一番高い正の電圧（+Vs）。",
+      "音を増幅する特別な抵抗器。",
+      "音を出すスピーカーの振動板。"
+    ],
+    "correct": 0,
+    "f": [
+      "V_{\\text{GND}} = 0\\ \\text{V}"
+    ]
+  },
+  {
+    "id": 104,
+    "code": "B4",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 0,
+    "en": "In a single-supply amplifier (powered from 0 V and +Vs only), why must we lift the audio signal to Vs/2 before amplifying?",
+    "ja": "単電源アンプ（0 V と +Vs だけ）で、音楽の波をわざわざ Vs/2 に持ち上げる（バイアスする）理由は？",
+    "hint": "0 V より下（マイナス電圧）が出せないから、波の上半分と下半分がどっちも入るように真ん中へずらすんだ。",
+    "ans": "Because a single-supply amplifier cannot output negative voltages below 0 V. Shifting the signal center to Vs/2 lets the wave swing equally up and down without clipping.",
+    "ansJa": "単電源は 0 V より低いマイナス電圧を出せないため。波の中心を真ん中の Vs/2 に持ち上げておけば、上下どちらにも同じだけ大きく振れる。",
+    "kw": [
+      "cannot output negative voltage",
+      "bias at Vs/2",
+      "symmetric swing"
+    ],
+    "choices": [
+      "It cannot output negative voltages, so centering the wave at Vs/2 gives room to swing both up and down.",
+      "Because human ears can only hear positive DC voltages.",
+      "To make the speaker consume constant DC current.",
+      "Because resistors stop working below 5 V."
+    ],
+    "choicesJa": [
+      "マイナス電圧を出せないため、波の中心を Vs/2 に置けば上下どちらにも余裕をもって振れるから。",
+      "人間の耳はプラスの直流電圧しか聞こえないから。",
+      "スピーカーに一定の直流電流を流し続けるため。",
+      "抵抗は 5 V 以下だと動かなくなるから。"
+    ],
+    "correct": 0,
+    "f": [
+      "0\\ \\text{V} \\;<\\; \\underbrace{\\frac{V_S}{2} \\pm v_{\\text{ac}}(t)}_{\\text{stays positive!}} \\;<\\; +V_S"
+    ]
+  },
+  {
+    "id": 105,
+    "code": "B5",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 1,
+    "en": "How does an ideal capacitor behave for DC (0 Hz) vs. high-frequency AC?",
+    "ja": "コンデンサは「直流（DC: 0 Hz）」と「高い周波数の交流（AC）」に対して、それぞれどう振る舞う？",
+    "hint": "Step 1 の合言葉：「DC は止める（切れた線）、AC は通す（つながった線）」！",
+    "ans": "For DC (f = 0 Hz), Xc → ∞ so a capacitor acts as an OPEN circuit (blocks DC). For high-frequency AC, Xc → 0 so it acts like a SHORT circuit (passes AC).",
+    "ansJa": "DC（0 Hz）では抵抗成分 Xc → ∞ で「開放（切れた電線＝通さない）」、高い周波数の AC では Xc → 0 で「短絡（つながった電線＝通す）」として振る舞う。",
+    "kw": [
+      "DC → open (blocks)",
+      "AC → short (passes)",
+      "Xc = 1/(2πfC)"
+    ],
+    "choices": [
+      "Blocks DC (acts like an open circuit) and passes AC (acts close to a short circuit at high frequency).",
+      "Passes DC easily and completely blocks all AC signals.",
+      "Blocks both DC and AC at every frequency.",
+      "Amplifies voltage by 33 times."
+    ],
+    "choicesJa": [
+      "DC は遮断し（開放）、高い周波数の AC は通す（短絡に近づく）。",
+      "DC はスイスイ通し、AC は完全に遮断する。",
+      "DC も AC もすべての周波数で遮断する。",
+      "電圧を 33 倍に増幅する。"
+    ],
+    "correct": 0,
+    "f": [
+      "X_C = \\frac{1}{2\\pi f C}:\\quad f=0 \\Rightarrow X_C=\\infty,\\quad f\\to\\infty \\Rightarrow X_C\\to 0"
+    ]
+  },
+  {
+    "id": 106,
+    "code": "B6",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 1,
+    "en": "When the frequency f doubles, what happens to a capacitor's reactance Xc = 1/(2πfC)?",
+    "ja": "周波数 f が 2 倍になると、コンデンサのリアクタンス（通りにくさ）Xc = 1/(2πfC) はどうなる？",
+    "hint": "f は分数の「分母（下側）」にいるよ！下側が 2 倍になると全体の値は？",
+    "ans": "Because f is in the denominator, doubling f cuts Xc in HALF—higher frequencies pass through a capacitor more easily.",
+    "ansJa": "f は分母にあるので、f が 2 倍になると Xc は半分（1/2）になる。つまり高い周波数ほど通りやすい。",
+    "kw": [
+      "inversely proportional",
+      "Xc halves",
+      "easier at high f"
+    ],
+    "choices": [
+      "Xc becomes half (1/2) — higher frequencies pass more easily.",
+      "Xc doubles (2×) — higher frequencies are blocked more strongly.",
+      "Xc stays exactly the same.",
+      "Xc becomes four times larger (4×)."
+    ],
+    "choicesJa": [
+      "半分（1/2）になる（高い周波数ほど通りやすい）。",
+      "2 倍になる（高い周波数ほど通りにくくなる）。",
+      "まったく変わらない。",
+      "4 倍になる。"
+    ],
+    "correct": 0,
+    "f": [
+      "X_C = \\frac{1}{2\\pi f C} \\propto \\frac{1}{f}"
+    ]
+  },
+  {
+    "id": 107,
+    "code": "B7",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 1,
+    "en": "Which capacitor type is polarized (+ and − legs) and must NEVER be connected backward on a breadboard?",
+    "ja": "＋と−の向き（極性）があり、ブレッドボードで逆向きに挿してはいけないコンデンサはどれ？",
+    "hint": "円筒形の大きなコンデンサ（100 µF や 1000 µF）で、白い帯に「−」マークがついているやつ！",
+    "ans": "Aluminum electrolytic capacitors (C2, C3, C4, C7) are polarized. Connecting them backward can damage or burst them. Ceramic and film capacitors are non-polarized.",
+    "ansJa": "アルミ電解コンデンサ（C2, C3, C4, C7）は有極性。逆に接続すると破損・破裂の危険がある。セラミックとフィルムは無極性。",
+    "kw": [
+      "electrolytic",
+      "polarized (+ / -)",
+      "ceramic & film are non-polarized"
+    ],
+    "choices": [
+      "Electrolytic capacitor (e.g., 100 µF, 1000 µF).",
+      "Ceramic capacitor (e.g., 100 nF).",
+      "Film capacitor (e.g., 0.47 µF).",
+      "Carbon film resistor (e.g., 22 kΩ)."
+    ],
+    "choicesJa": [
+      "アルミ電解コンデンサ（100 µF、1000 µF など）。",
+      "セラミックコンデンサ（100 nF など）。",
+      "フィルムコンデンサ（0.47 µF など）。",
+      "抵抗器（22 kΩ など）。"
+    ],
+    "correct": 0,
+    "f": [
+      "\\text{Electrolytic: } (+)\\;|\\![\\;(-)\\quad \\text{polarized!}"
+    ]
+  },
+  {
+    "id": 108,
+    "code": "B8",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 2,
+    "en": "What does a High-Pass Filter (HPF) do vs. a Low-Pass Filter (LPF)?",
+    "ja": "ハイパスフィルタ（HPF）とローパスフィルタ（LPF）の働きの違いは？",
+    "hint": "英語の名前そのまま！High-Pass =「高い周波数を通す」、Low-Pass =「低い周波数を通す」。",
+    "ans": "A High-Pass Filter lets frequencies ABOVE fc pass (blocking DC and very low frequencies). A Low-Pass Filter lets frequencies BELOW fc pass (blocking high-frequency noise).",
+    "ansJa": "HPF は fc より高い周波数を通して DC や超低音をカット。LPF は fc より低い周波数（DC 含む）を通して高周波ノイズをカット。",
+    "kw": [
+      "HPF: passes above fc",
+      "LPF: passes below fc"
+    ],
+    "choices": [
+      "HPF passes frequencies above fc (blocks DC/lows); LPF passes frequencies below fc (blocks highs).",
+      "HPF passes only DC; LPF passes only 20 kHz.",
+      "HPF increases volume by 30 dB; LPF reduces volume to 0.",
+      "HPF uses only resistors; LPF uses only wires."
+    ],
+    "choicesJa": [
+      "HPF は fc より高い周波数を通す（DC/低音をカット）、LPF は fc より低い周波数を通す（高域をカット）。",
+      "HPF は DC だけを通し、LPF は 20 kHz だけを通す。",
+      "HPF は音量を 30 dB 上げ、LPF は音量を 0 にする。",
+      "HPF は抵抗だけ、LPF は導線だけで作る。"
+    ],
+    "correct": 0,
+    "f": [
+      "\\text{HPF: } f > f_c \\text{ passes},\\qquad \\text{LPF: } f < f_c \\text{ passes}"
+    ]
+  },
+  {
+    "id": 109,
+    "code": "B9",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 2,
+    "en": "If you double the capacitance C in an RC filter (with R kept fixed), what happens to the cutoff frequency fc = 1/(2πRC)?",
+    "ja": "RC フィルタで R はそのまま、コンデンサ C を 2 倍に大きくすると、遮断周波数 fc = 1/(2πRC) はどうなる？",
+    "hint": "C も分母にあるよ！分母が 2 倍になると fc は半分になる（HPF ならもっと低い音まで通るようになる！）。",
+    "ans": "Since C is in the denominator of fc = 1/(2πRC), doubling C cuts fc in HALF. For a high-pass filter, a larger capacitor lets lower bass notes through.",
+    "ansJa": "C は分母にあるので、C を 2 倍にすると fc は半分（1/2）に下がる。ハイパスフィルタではコンデンサを大きくするほど低い低音まで通るようになる。",
+    "kw": [
+      "fc halves",
+      "larger C → lower fc",
+      "more bass"
+    ],
+    "choices": [
+      "fc becomes half (1/2) — it drops to a lower frequency.",
+      "fc doubles (2×) — it moves to a higher frequency.",
+      "fc does not change at all.",
+      "fc becomes zero immediately."
+    ],
+    "choicesJa": [
+      "半分（1/2）に下がる（より低い周波数まで通るようになる）。",
+      "2 倍に上がる。",
+      "まったく変わらない。",
+      "いきなり 0 Hz になる。"
+    ],
+    "correct": 0,
+    "f": [
+      "f_c = \\frac{1}{2\\pi R C} \\;\\Longrightarrow\\; C \\times 2 \\ \\Rightarrow\\ f_c \\div 2"
+    ]
+  },
+  {
+    "id": 110,
+    "code": "B10",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 2,
+    "en": "In decibels (dB), what voltage gain does 0 dB mean, and what does 20 dB mean?",
+    "ja": "デシベル（dB）で「0 dB」と「20 dB」は、それぞれ電圧が何倍という意味？",
+    "hint": "G(dB) = 20·log10(G) に G = 1 と G = 10 を入れてみよう！ log10(1) = 0, log10(10) = 1 だよ。",
+    "ans": "0 dB means gain = 1 (output equals input, no amplification). 20 dB means gain = 10 (output is 10 times larger than input).",
+    "ansJa": "0 dB は「1 倍（入力と出力が同じ＝増幅も減衰もなし）」、20 dB は「10 倍（出力が入力の 10 倍）」。",
+    "kw": [
+      "0 dB = ×1",
+      "20 dB = ×10",
+      "20·log10(G)"
+    ],
+    "choices": [
+      "0 dB = ×1 (unity gain); 20 dB = ×10.",
+      "0 dB = 0 V (completely muted); 20 dB = ×20.",
+      "0 dB = ×10; 20 dB = ×2.",
+      "0 dB = ×2; 20 dB = ×100."
+    ],
+    "choicesJa": [
+      "0 dB = 1 倍（そのまま）、20 dB = 10 倍。",
+      "0 dB = 0 V（無音）、20 dB = 20 倍。",
+      "0 dB = 10 倍、20 dB = 2 倍。",
+      "0 dB = 2 倍、20 dB = 100 倍。"
+    ],
+    "correct": 0,
+    "f": [
+      "20\\log_{10}(1) = 0\\ \\text{dB},\\qquad 20\\log_{10}(10) = 20\\ \\text{dB}"
+    ]
+  },
+  {
+    "id": 111,
+    "code": "B11",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 2,
+    "en": "How do you convert a gain given in dB (e.g. 25 dB) back to a normal multiplier G?",
+    "ja": "「25 dB」のように dB で書かれた利得を、ふつうの倍率 G に戻す式はどれ？",
+    "hint": "G(dB) = 20·log10(G) を逆に解くよ！まず 20 で割ってから 10 のべき乗！",
+    "ans": "Divide by 20 and raise 10 to that power: G = 10^(G_dB / 20). For 25 dB: 10^(25/20) = 10^1.25 ≈ 17.78.",
+    "ansJa": "20 で割ってから 10 のべき乗にする：G = 10^(dB/20)。25 dB なら 10^(1.25) ≈ 17.78 倍。",
+    "kw": [
+      "G = 10^(dB/20)",
+      "25 dB → 17.78×"
+    ],
+    "choices": [
+      "G = 10^(G_dB / 20)  (e.g., 25 dB → 10^1.25 ≈ 17.8)",
+      "G = G_dB / 20  (e.g., 25 dB → 1.25)",
+      "G = 20 × G_dB  (e.g., 25 dB → 500)",
+      "G = 10^(G_dB / 10)  (e.g., 25 dB → 316)"
+    ],
+    "choicesJa": [
+      "G = 10^(dB / 20)（例：25 dB → 10^1.25 ≈ 17.8 倍）",
+      "G = dB / 20（例：25 dB → 1.25 倍）",
+      "G = 20 × dB（例：25 dB → 500 倍）",
+      "G = 10^(dB / 10)（例：25 dB → 316 倍）"
+    ],
+    "correct": 0,
+    "f": [
+      "G_{\\text{dB}} = 20\\log_{10} G \\;\\Longleftrightarrow\\; G = 10^{G_{\\text{dB}}/20}"
+    ]
+  },
+  {
+    "id": 112,
+    "code": "B12",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 2,
+    "en": "Which SI unit conversions are correct when entering R and C into a calculator?",
+    "ja": "電卓で fc = 1/(2πRC) を計算するときの、kΩ・µF・nF の正しい変換はどれ？",
+    "hint": "k（キロ）= 10³、µ（マイクロ）= 10⁻⁶、n（ナノ）= 10⁻⁹！",
+    "ans": "1 kΩ = 10³ Ω (1000 Ω), 1 µF = 10⁻⁶ F, and 1 nF = 10⁻⁹ F. For example, 22 kΩ = 22×10³ Ω and 2.2 µF = 2.2×10⁻⁶ F.",
+    "ansJa": "1 kΩ = 10³ Ω、1 µF = 10⁻⁶ F、1 nF = 10⁻⁹ F。たとえば 22 kΩ = 22000 Ω、1000 µF = 1000×10⁻⁶ F = 0.001 F。",
+    "kw": [
+      "k = 10³",
+      "µ = 10⁻⁶",
+      "n = 10⁻⁹"
+    ],
+    "choices": [
+      "k = 10³,  µ = 10⁻⁶,  n = 10⁻⁹",
+      "k = 10³,  µ = 10⁻³,  n = 10⁻⁶",
+      "k = 10⁶,  µ = 10⁻⁶,  n = 10⁻¹²",
+      "k = 10²,  µ = 10⁻⁴,  n = 10⁻⁸"
+    ],
+    "choicesJa": [
+      "k = 10³、µ = 10⁻⁶、n = 10⁻⁹",
+      "k = 10³、µ = 10⁻³、n = 10⁻⁶",
+      "k = 10⁶、µ = 10⁻⁶、n = 10⁻¹²",
+      "k = 10²、µ = 10⁻⁴、n = 10⁻⁸"
+    ],
+    "correct": 0,
+    "f": [
+      "1\\,\\text{k}\\Omega = 10^3\\,\\Omega,\\qquad 1\\,\\mu\\text{F} = 10^{-6}\\text{ F},\\qquad 1\\,\\text{nF} = 10^{-9}\\text{ F}"
+    ]
+  },
+  {
+    "id": 113,
+    "code": "B13",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 3,
+    "en": "How much DC current flows INTO the + input (Pin 1) of an ideal op-amp?",
+    "ja": "理想オペアンプの ＋入力ピン（Pin 1）の中に流れ込む電流はいくつ？",
+    "hint": "入力インピーダンスが無限大（∞）なので、電流は一切中に入れないよ！",
+    "ans": "Zero (0 A), because an ideal op-amp has infinite input impedance. That is why there is no DC voltage drop across R3, so Pin 1 sits at the same voltage as V_BIAS (Vs/2).",
+    "ansJa": "0 A（ゼロ）。理想オペアンプは入力インピーダンスが無限大なので電流が入らない。だから R3 で電圧降下が起きず、Pin 1 は V_BIAS（Vs/2）と同じ電圧になる。",
+    "kw": [
+      "0 A input current",
+      "infinite input impedance",
+      "no drop across R3"
+    ],
+    "choices": [
+      "0 A (zero) — infinite input impedance, so no DC voltage drops across R3.",
+      "About 1 A drawn directly from the input jack.",
+      "The exact same current as the 8 Ω speaker.",
+      "It depends on the song volume."
+    ],
+    "choicesJa": [
+      "0 A（ゼロ）。入力インピーダンスが無限大なので R3 に電圧降下が起きない。",
+      "入力ジャックから約 1 A がそのまま流れ込む。",
+      "8 Ω スピーカーに流れるのとまったく同じ電流。",
+      "曲の音量によって決まる。"
+    ],
+    "correct": 0,
+    "f": [
+      "I_+ = I_- = 0\\ \\text{A} \\;\\Longrightarrow\\; V_{\\text{pin1}} = V_{\\text{BIAS}} - I_+ R_3 = V_{\\text{BIAS}}"
+    ]
+  },
+  {
+    "id": 114,
+    "code": "B14",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 3,
+    "en": "A non-inverting amplifier has R5 = 10 kΩ and R4 = 1 kΩ. What is its voltage gain G = 1 + R5/R4?",
+    "ja": "非反転増幅回路で R5 = 10 kΩ、R4 = 1 kΩ のとき、電圧利得 G = 1 + R5/R4 は何倍？",
+    "hint": "最後の「+ 1」を忘れずに！ 1 + (10 / 1) = ？",
+    "ans": "G = 1 + R5/R4 = 1 + 10 kΩ / 1 kΩ = 1 + 10 = 11 V/V. (Do not forget the \"+ 1\" for non-inverting amplifiers!)",
+    "ansJa": "G = 1 + 10/1 = 11 倍。非反転増幅は「1 +」が付くのがポイント！",
+    "kw": [
+      "1 + R5/R4",
+      "11 V/V",
+      "remember the +1"
+    ],
+    "choices": [
+      "11 V/V",
+      "10 V/V",
+      "0.1 V/V",
+      "1 V/V"
+    ],
+    "choicesJa": [
+      "11 倍",
+      "10 倍",
+      "0.1 倍",
+      "1 倍"
+    ],
+    "correct": 0,
+    "f": [
+      "G = 1 + \\frac{R_5}{R_4} = 1 + \\frac{10\\,\\text{k}\\Omega}{1\\,\\text{k}\\Omega} = 11"
+    ]
+  },
+  {
+    "id": 115,
+    "code": "B15",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 3,
+    "en": "What is the voltage gain of an amplifier if R4 is disconnected (open circuit, R4 → ∞)?",
+    "ja": "非反転増幅回路で R4 を切り離して開放（R4 → ∞）にすると、電圧利得 G = 1 + R5/R4 は何倍になる？",
+    "hint": "R5 ÷ ∞ = 0 になるから、1 + 0 = ？ これが DC での C4 の働きと同じ！",
+    "ans": "G = 1 + R5/∞ = 1 + 0 = 1 V/V (0 dB, a voltage follower). This is exactly what happens at DC when C4 is open!",
+    "ansJa": "G = 1 + 0 = 1 倍（0 dB、ボルテージフォロワ）。直流（DC）のときに C4 が開放になるおかげで、この仕組みで DC 利得がちょうど 1 倍になる！",
+    "kw": [
+      "G = 1 (0 dB)",
+      "voltage follower",
+      "same as C4 at DC"
+    ],
+    "choices": [
+      "1 V/V (0 dB — output equals input)",
+      "∞ (infinite gain)",
+      "0 V/V (output is 0 V)",
+      "33.35 V/V (unchanged)"
+    ],
+    "choicesJa": [
+      "1 倍（0 dB：出力 = 入力のまま）",
+      "無限大（∞）",
+      "0 倍（出力 0 V）",
+      "33.35 倍のまま変わらない"
+    ],
+    "correct": 0,
+    "f": [
+      "R_4 \\to \\infty \\;\\Longrightarrow\\; G = 1 + \\frac{R_5}{\\infty} = 1\\ \\ (0\\ \\text{dB})"
+    ]
+  },
+  {
+    "id": 116,
+    "code": "B16",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 4,
+    "en": "In the TDA2050 chip (5 pins), what are Pin 1, Pin 2, Pin 3, Pin 4, and Pin 5?",
+    "ja": "TDA2050（5本足）の Pin 1〜5 の役割の組み合わせとして正しいのは？",
+    "hint": "1と2が入力（+ と −）、3が GND、4が出力、5が +Vs！",
+    "ans": "Pin 1 = + input (non-inverting), Pin 2 = − input (inverting), Pin 3 = GND, Pin 4 = Output, Pin 5 = +Vs (positive supply).",
+    "ansJa": "Pin 1：＋入力、Pin 2：−入力、Pin 3：GND（0 V）、Pin 4：出力（OUT）、Pin 5：＋電源（+Vs）。",
+    "kw": [
+      "Pin 1: +IN",
+      "Pin 2: -IN",
+      "Pin 3: GND",
+      "Pin 4: OUT",
+      "Pin 5: +Vs"
+    ],
+    "choices": [
+      "Pin 1: +IN,  Pin 2: −IN,  Pin 3: GND,  Pin 4: OUT,  Pin 5: +Vs",
+      "Pin 1: +Vs,  Pin 2: GND,  Pin 3: OUT,  Pin 4: +IN,  Pin 5: −IN",
+      "Pin 1: OUT,  Pin 2: +Vs,  Pin 3: +IN,  Pin 4: −IN,  Pin 5: GND",
+      "Pin 1: GND,  Pin 2: OUT,  Pin 3: +Vs,  Pin 4: +IN,  Pin 5: −IN"
+    ],
+    "choicesJa": [
+      "Pin 1: ＋入力、Pin 2: −入力、Pin 3: GND、Pin 4: 出力、Pin 5: ＋電源",
+      "Pin 1: ＋電源、Pin 2: GND、Pin 3: 出力、Pin 4: ＋入力、Pin 5: −入力",
+      "Pin 1: 出力、Pin 2: ＋電源、Pin 3: ＋入力、Pin 4: −入力、Pin 5: GND",
+      "Pin 1: GND、Pin 2: 出力、Pin 3: ＋電源、Pin 4: ＋入力、Pin 5: −入力"
+    ],
+    "correct": 0,
+    "f": [
+      "\\text{1: }(+) \\quad \\text{2: }(-) \\quad \\text{3: GND} \\quad \\text{4: OUT} \\quad \\text{5: }+V_S"
+    ]
+  },
+  {
+    "id": 117,
+    "code": "B17",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 4,
+    "en": "In the 4-step signal chain of our TDA2050 amplifier, what is the correct order of what happens to the music signal?",
+    "ja": "TDA2050 単電源アンプで、入力された音楽信号が通る「4ステップの正しい順番」は？",
+    "hint": "①入口のDCを消す(C1) → ②Vs/2へ持ち上げる(R1,R2) → ③33倍に増幅 → ④出口のVs/2を消す(C7)！",
+    "ans": "1. Block input DC (C1) → 2. Lift to Vs/2 (R1, R2, R3) → 3. Amplify AC by ×33 while keeping DC at ×1 (R4, R5, C4) → 4. Remove Vs/2 DC before the speaker (C7).",
+    "ansJa": "① 入力の変なDCを遮断（C1）→ ② Vs/2 に持ち上げ（R1,R2,R3）→ ③ ACだけ33倍・DCは1倍（R4,R5,C4）→ ④ スピーカー前にVs/2を遮断（C7）。",
+    "kw": [
+      "1. Block DC (C1)",
+      "2. Lift to Vs/2",
+      "3. Amplify AC ×33",
+      "4. Remove DC (C7)"
+    ],
+    "choices": [
+      "Block input DC (C1) → Lift to Vs/2 (R1,R2) → Amplify AC ×33 (R4,R5,C4) → Remove DC (C7).",
+      "Amplify DC ×33 first → Remove AC with C7 → Lift to Vs/2 at the speaker.",
+      "Send 15 V DC to the speaker → Block music with C1 → Divide voltage with R4, R5.",
+      "Remove DC with C2 → Amplify with C3 → Filter with R1, R2."
+    ],
+    "choicesJa": [
+      "入力DC遮断（C1）→ Vs/2持ち上げ（R1,R2）→ ACだけ33倍増幅（R4,R5,C4）→ 出力DC遮断（C7）。",
+      "先にDCを33倍 → C7で音楽を消す → スピーカーでVs/2に持ち上げ。",
+      "スピーカーに15 V直流を送る → C1で音楽を遮断 → R4,R5で分圧。",
+      "C2でDC除去 → C3で増幅 → R1,R2でフィルタリング。"
+    ],
+    "correct": 0,
+    "f": [
+      "\\text{1. }C_1 \\;\\to\\; \\text{2. }R_1,R_2 \\;\\to\\; \\text{3. }R_4,R_5,C_4 \\;\\to\\; \\text{4. }C_7"
+    ]
+  },
+  {
+    "id": 118,
+    "code": "B18",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 4,
+    "en": "Why would connecting an 8 Ω speaker directly to Pin 4 (WITHOUT C7) be dangerous?",
+    "ja": "C7 をつけずに 8 Ω スピーカーを Pin 4 に直接つなぐと、なぜ危険なの？",
+    "hint": "Pin 4 には無信号でも +7.5 V の直流電圧が出ているよ！ 7.5 V ÷ 8 Ω = 約 1 A 流れっぱなしになる！",
+    "ans": "Pin 4 sits at +Vs/2 (+7.5 V at Vs = 15 V). Without C7, constant DC current (7.5 V / 8 Ω ≈ 0.94 A, ~7 W of heat!) flows through the voice coil even with no music, overheating and damaging the speaker or IC.",
+    "ansJa": "Pin 4 は無信号でも +7.5 V（Vs/2）の直流が出ているため、C7 がないと約 0.94 A（約 7 W の熱！）もの直流電流が流れ続け、スピーカーや IC が焼損する。",
+    "kw": [
+      "constant DC current",
+      "7.5 V / 8 Ω ≈ 0.94 A",
+      "~7 W heat",
+      "burns speaker"
+    ],
+    "choices": [
+      "Constant DC voltage (+Vs/2) drives large continuous DC current into the speaker, overheating/damaging it.",
+      "The speaker becomes completely silent because it needs 15 V DC to work.",
+      "The gain drops from 33 to 1.",
+      "Only frequencies above 100 kHz can pass."
+    ],
+    "choicesJa": [
+      "+Vs/2 の直流電圧により大きな直流電流が流れ続け、スピーカーや IC が発熱・焼損するから。",
+      "スピーカーは 15 V 直流がないと動かないので無音になるから。",
+      "利得が 33 倍から 1 倍に下がるだけだから。",
+      "100 kHz 以上しか通らなくなるから。"
+    ],
+    "correct": 0,
+    "f": [
+      "I_{\\text{DC}} = \\frac{7.5\\ \\text{V}}{8\\,\\Omega} = 0.94\\ \\text{A},\\qquad P_{\\text{DC}} = \\frac{7.5^2}{8} \\approx 7.0\\ \\text{W}!"
+    ]
+  },
+  {
+    "id": 119,
+    "code": "B19",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 5,
+    "en": "What is \"clipping\" (saturation) in an audio amplifier?",
+    "ja": "オーディオアンプの「クリッピング（飽和）」とはどんな現象？",
+    "hint": "波の大きさが電源の天井（+Vs）や床（0 V）を超えてしまい、頭と底が平らにつぶれること！",
+    "ans": "When the amplified signal tries to go above +Vs or below 0 V (exceeding the power supply limits), the peaks are cut off flat, causing harsh audible distortion.",
+    "ansJa": "増幅された波が電源の天井（+Vs）や床（0 V）を超えてしまい、波の頂上と底が平らに削れて音がザラザラに歪む現象。",
+    "kw": [
+      "exceeds supply rails",
+      "flat peaks",
+      "audible distortion"
+    ],
+    "choices": [
+      "The output hits the power supply limits so the wave peaks flatten out, causing harsh distortion.",
+      "The signal becomes too quiet to hear.",
+      "The capacitor disconnects from the breadboard.",
+      "The frequency of the music smoothly slows down."
+    ],
+    "choicesJa": [
+      "出力が電源の上下限にぶつかり波の頭が平らにつぶれて、耳障りな音割れが起きること。",
+      "音が小さすぎて聞こえなくなること。",
+      "コンデンサがブレッドボードから抜けること。",
+      "音楽の再生スピードがゆっくりになること。"
+    ],
+    "correct": 0,
+    "f": [
+      "V_{\\text{peak,ideal}} > \\frac{V_S}{2} - V_{\\text{drop}} \\;\\Longrightarrow\\; \\text{flat-topped clipping}"
+    ]
+  },
+  {
+    "id": 120,
+    "code": "B20",
+    "topic": "Basics",
+    "level": 1,
+    "lesson": 5,
+    "en": "If the speaker peak voltage is 4.0 V across an 8 Ω speaker, what is the average power P = Vpeak² / (2·RL)?",
+    "ja": "8 Ω スピーカーにかかる正弦波のピーク電圧が 4.0 V のとき、平均電力 P = Vpeak² / (2·RL) は何 W？",
+    "hint": "公式そのまま！ 4² ÷ (2 × 8) = 16 ÷ 16 = ？",
+    "ans": "P = Vpeak² / (2·RL) = 4² / (2 × 8) = 16 / 16 = 1.0 W.",
+    "ansJa": "P = 4² / (2 × 8) = 16 / 16 = 1.0 W。（公式の分母に「2」が付くのが平均電力のポイント！）",
+    "kw": [
+      "P = Vpeak² / (2·RL)",
+      "16 / 16 = 1.0 W"
+    ],
+    "choices": [
+      "1.0 W",
+      "2.0 W",
+      "0.5 W",
+      "4.0 W"
+    ],
+    "choicesJa": [
+      "1.0 W",
+      "2.0 W",
+      "0.5 W",
+      "4.0 W"
+    ],
+    "correct": 0,
+    "f": [
+      "P = \\frac{V_{\\text{peak}}^2}{2R_L} = \\frac{4^2}{2 \\times 8} = \\frac{16}{16} = 1.0\\ \\text{W}"
+    ]
+  },
+  {
+    "id": 5,
+    "topic": "Session 1",
+    "en": "What is the typical human audible frequency range?",
+    "ja": "人間の可聴周波数帯域はおよそ何Hzから何Hzですか？",
+    "ans": "Approximately 20 Hz to 20 kHz.",
+    "ansJa": "およそ 20 Hz 〜 20 kHz。",
+    "kw": [
+      "20 Hz",
+      "20 kHz"
+    ],
+    "choices": [
+      "20 Hz to 20 kHz",
+      "1 Hz to 1 kHz",
+      "200 Hz to 5 kHz",
+      "20 kHz to 200 kHz"
+    ],
+    "choicesJa": [
+      "20 Hz 〜 20 kHz",
+      "1 Hz 〜 1 kHz",
+      "200 Hz 〜 5 kHz",
+      "20 kHz 〜 200 kHz"
+    ],
+    "correct": 0,
+    "f": [
+      "20\\ \\text{Hz} \\le f_{\\text{audio}} \\le 20\\ \\text{kHz}"
+    ],
+    "code": "Q5",
+    "level": 1,
+    "lesson": 0,
+    "hint": "低い方が 20 Hz、高い方が 20 kHz！（Step 0）。"
+  },
   {
     "id": 1,
     "topic": "Intro",
@@ -33,7 +723,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "V_{\\text{out}} = A_{OL}\\,(V_+ - V_-),\\quad A_{OL}\\to\\infty \\;\\Rightarrow\\; V_+ \\approx V_-"
-    ]
+    ],
+    "code": "Q1",
+    "level": 2,
+    "lesson": 3,
+    "hint": "負帰還があるとき、オペアンプは V+ と V− の差がほぼ 0 になるように出力を調整するよ（Step 3）。"
   },
   {
     "id": 2,
@@ -62,7 +756,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "f_c = \\frac{1}{2\\pi RC},\\qquad |H(f_c)| = \\frac{1}{\\sqrt{2}} \\approx 0.707\\ \\ (-3\\ \\text{dB}),\\qquad \\varphi = \\pm 45^\\circ"
-    ]
+    ],
+    "code": "Q2",
+    "level": 2,
+    "lesson": 2,
+    "hint": "遮断周波数 fc では振幅が約 7 割（1/√2 = 0.707 = -3 dB）になり、位相は ±45°（Step 2）。"
   },
   {
     "id": 3,
@@ -92,7 +790,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "F = B\\,l\\,i(t)"
-    ]
+    ],
+    "code": "Q3",
+    "level": 2,
+    "lesson": 4,
+    "hint": "磁石の中でコイルに交流電流が流れると力（ローレンツ力 F = Bli）が働いてコーンが動くよ（Step 4）。"
   },
   {
     "id": 4,
@@ -122,35 +824,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "Z_{\\text{spk}}(f) = R_e + j2\\pi f L_e + Z_{\\text{mech}}(f)\\ \\approx\\ R_L = 8\\,\\Omega"
-    ]
-  },
-  {
-    "id": 5,
-    "topic": "Session 1",
-    "en": "What is the typical human audible frequency range?",
-    "ja": "人間の可聴周波数帯域はおよそ何Hzから何Hzですか？",
-    "ans": "Approximately 20 Hz to 20 kHz.",
-    "ansJa": "およそ 20 Hz 〜 20 kHz。",
-    "kw": [
-      "20 Hz",
-      "20 kHz"
     ],
-    "choices": [
-      "20 Hz to 20 kHz",
-      "1 Hz to 1 kHz",
-      "200 Hz to 5 kHz",
-      "20 kHz to 200 kHz"
-    ],
-    "choicesJa": [
-      "20 Hz 〜 20 kHz",
-      "1 Hz 〜 1 kHz",
-      "200 Hz 〜 5 kHz",
-      "20 kHz 〜 200 kHz"
-    ],
-    "correct": 0,
-    "f": [
-      "20\\ \\text{Hz} \\le f_{\\text{audio}} \\le 20\\ \\text{kHz}"
-    ]
+    "code": "Q4",
+    "level": 2,
+    "lesson": 4,
+    "hint": "実物はコイルだからインダクタンス Le や共振を持つけど、基本シミュレーションでは単純な 8 Ω 抵抗にするよ（Step 4）。"
   },
   {
     "id": 6,
@@ -180,7 +858,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "Z_C(f) = \\text{ESR} + j\\left(2\\pi f\\,\\text{ESL} - \\frac{1}{2\\pi f C}\\right)"
-    ]
+    ],
+    "code": "Q6",
+    "level": 2,
+    "lesson": 1,
+    "hint": "電解（1 mF）は低周波担当、セラミック（100 nF）は高周波担当！合計容量を増やすためじゃないよ（Step 1）。"
   },
   {
     "id": 7,
@@ -209,7 +891,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "\\underbrace{C_2,\\ C_3,\\ C_4,\\ C_7}_{\\text{electrolytic}}\\qquad \\underbrace{C_5}_{\\text{ceramic}}\\qquad \\underbrace{C_1,\\ C_6}_{\\text{film}}"
-    ]
+    ],
+    "code": "Q7",
+    "level": 2,
+    "lesson": 1,
+    "hint": "大容量は電解、高周波バイパスはセラミック、低歪み・ゾベルはフィルム（Step 1）。"
   },
   {
     "id": 8,
@@ -239,7 +925,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "f_c = \\frac{1}{2\\pi R_3 C_1} = \\frac{1}{2\\pi\\,(22\\,\\text{k}\\Omega)(2.2\\,\\mu\\text{F})} \\approx 3.3\\ \\text{Hz}"
-    ]
+    ],
+    "code": "Q8",
+    "level": 2,
+    "lesson": 2,
+    "hint": "C1（2.2 µF）と R3（22 kΩ）で fc = 1/(2πRC) ≈ 3.3 Hz のハイパスフィルタになるよ（Step 2）。"
   },
   {
     "id": 9,
@@ -269,7 +959,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "V_S \\to 0\\ (\\text{short}) \\;\\Rightarrow\\; C_3, C_5 \\parallel \\text{short} \\;\\Rightarrow\\; \\frac{V_{\\text{INP}}}{V_{\\text{IN}}}\\ \\text{unchanged}"
-    ]
+    ],
+    "code": "Q9",
+    "level": 2,
+    "lesson": 1,
+    "hint": "重ね合わせの理では理想電源 Vs を 0 V（GNDと短絡）に置き換えるよ。短絡と並列の部品はどうなる？（Step 1）。"
   },
   {
     "id": 10,
@@ -300,7 +994,11 @@ window.QUESTIONS = [
     "f": [
       "R_{\\text{eff}} = R_3 + R_1 \\parallel R_2 = 22 + 11 = 33\\ \\text{k}\\Omega",
       "f_c = \\frac{1}{2\\pi\\,(33\\,\\text{k}\\Omega)(2.2\\,\\mu\\text{F})} \\approx 2.2\\ \\text{Hz}"
-    ]
+    ],
+    "code": "Q10",
+    "level": 2,
+    "lesson": 4,
+    "hint": "C2 はバイアス点の電源ノイズを GND に逃がす番人！外すと電源のハム雑音が一気に増えるよ（Step 4）。"
   },
   {
     "id": 11,
@@ -330,7 +1028,11 @@ window.QUESTIONS = [
     "f": [
       "G = 1 + \\frac{R_5}{R_4} = 1 + \\frac{22\\,\\text{k}\\Omega}{680\\,\\Omega} \\approx 33.35",
       "20\\log_{10}(33.35) \\approx 30.46\\ \\text{dB}"
-    ]
+    ],
+    "code": "Q11",
+    "level": 2,
+    "lesson": 3,
+    "hint": "非反転増幅の式 G = 1 + R5/R4 に 22 kΩ と 680 Ω を入れてみよう（Step 3）。"
   },
   {
     "id": 12,
@@ -359,7 +1061,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "G_{\\text{DC}} = 1\\ \\ (C_4\\ \\text{open}),\\qquad G_{\\text{AC}} = 1 + \\frac{R_5}{R_4} \\approx 33.35"
-    ]
+    ],
+    "code": "Q12",
+    "level": 2,
+    "lesson": 4,
+    "hint": "DC で C4 は「切れた線（開放）」→ 利得 1。短絡すると DC も 33 倍になって飽和する！（Step 4）。"
   },
   {
     "id": 13,
@@ -389,7 +1095,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "f_z = \\frac{1}{2\\pi R_6 C_6} = \\frac{1}{2\\pi\\,(2.2\\,\\Omega)(0.47\\,\\mu\\text{F})} \\approx 154\\ \\text{kHz}"
-    ]
+    ],
+    "code": "Q13",
+    "level": 2,
+    "lesson": 4,
+    "hint": "スピーカーは超高周波でコイルっぽくなるので、R6–C6 が抵抗負荷を作って発振を防ぐよ（Step 4）。"
   },
   {
     "id": 14,
@@ -419,38 +1129,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "V_{\\text{in}}' = \\alpha\\,V_{\\text{in}}\\ \\ (0 \\le \\alpha \\le 1),\\qquad G_{\\min} = 24\\ \\text{dB} \\approx 15.8"
-    ]
-  },
-  {
-    "id": 15,
-    "topic": "Session 2 AC",
-    "en": "When replacing TDA2050 with µA741 (RL = 10 kΩ), how does AC behavior change and what does R6C6 do?",
-    "ja": "µA741（RL=10 kΩ）に替えたときの周波数特性の変化と R6C6 の影響は？",
-    "ans": "µA741 has lower GBWP (~1 MHz), cutting fH from ~80 kHz to ~30 kHz. Its high output resistance (~150 Ω) interacts with C6 (0.47 µF) to create an extra pole, reducing phase margin and causing a +5.5 dB resonant peak near 10–12 kHz.",
-    "ansJa": "µA741 は GBWP（約 1 MHz）が小さく上限 fH が約 80 kHz → 30 kHz に低下する。さらに高い出力抵抗（約 150 Ω）と C6（0.47 µF）が追加の極を作り位相余裕が減って 10–12 kHz 付近に +5.5 dB の共振ピークが発生する。",
-    "kw": [
-      "lower GBWP (~1 MHz)",
-      "high Rout (~150 Ω)",
-      "extra pole",
-      "+5.5 dB resonant peak"
     ],
-    "choices": [
-      "Lower GBWP cuts fH to ~30 kHz, and µA741's high Rout (~150 Ω) + C6 causes a +5.5 dB resonant peak near 10–12 kHz.",
-      "Bandwidth expands to 10 MHz and R6C6 makes the gain completely flat.",
-      "Midband gain drops to 0 dB because µA741 has no negative feedback.",
-      "R6C6 eliminates all distortion and doubles the output current."
-    ],
-    "choicesJa": [
-      "GBWP 低下で fH が約 30 kHz に下がり、高い出力抵抗（約 150 Ω）と C6 により 10–12 kHz に +5.5 dB の共振ピークが出る。",
-      "帯域が 10 MHz に広がり、R6C6 で完全に平坦になる。",
-      "µA741 は負帰還できないため通過帯域利得が 0 dB になる。",
-      "R6C6 がすべての歪みを消し出力電流を 2 倍にする。"
-    ],
-    "correct": 0,
-    "f": [
-      "f_H \\approx \\frac{\\text{GBWP}}{G} = \\frac{1\\ \\text{MHz}}{33.35} \\approx 30\\ \\text{kHz}",
-      "f_p \\approx \\frac{1}{2\\pi\\,(R_{\\text{out}} + R_6)\\,C_6} = \\frac{1}{2\\pi\\,(152\\,\\Omega)(0.47\\,\\mu\\text{F})} \\approx 2.2\\ \\text{kHz}"
-    ]
+    "code": "Q14",
+    "level": 2,
+    "lesson": 4,
+    "hint": "TDA2050 は利得 24 dB 未満で発振の危険あり！だから帰還抵抗 R5 じゃなく入口の前で絞る（Step 4）。"
   },
   {
     "id": 16,
@@ -479,7 +1162,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "f_c = \\frac{1}{2\\pi R_L C_7} = \\frac{1}{2\\pi\\,(8\\,\\Omega)(1000\\,\\mu\\text{F})} \\approx 19.9\\ \\text{Hz}"
-    ]
+    ],
+    "code": "Q16",
+    "level": 2,
+    "lesson": 4,
+    "hint": "役割は 2 つ：① Vs/2 の直流を止める、② RL と出力ハイパスフィルタ（約 20 Hz）を作る（Step 4）。"
   },
   {
     "id": 17,
@@ -508,7 +1195,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "V_{\\text{BIAS}} = V_S\\,\\frac{R_2}{R_1 + R_2} = 15 \\times \\frac{22}{44} = 7.5\\ \\text{V}"
-    ]
+    ],
+    "code": "Q17",
+    "level": 2,
+    "lesson": 4,
+    "hint": "Pin 1・2・4 はぜんぶ中点 Vs/2 = 7.5 V。C7 の向こう側（負荷）だけ DC が消えて 0 V！（Step 4）。"
   },
   {
     "id": 18,
@@ -537,7 +1228,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "V_{\\text{out,peak}} = G\\,V_{\\text{in,peak}} \\approx 33.3 \\times 0.1\\ \\text{V} \\approx 3.33\\ \\text{V}"
-    ]
+    ],
+    "code": "Q18",
+    "level": 2,
+    "lesson": 4,
+    "hint": "1 Hz はカットオフ（20 Hz）よりずっと低いから激減。1 kHz と 10 kHz は通過帯域なので 0.1 × 33.3 ≈ 3.33 V（Step 4）。"
   },
   {
     "id": 19,
@@ -566,7 +1261,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "P_{\\text{avg}} = \\frac{V_{\\text{peak}}^2}{2R_L} = \\frac{(3.33\\ \\text{V})^2}{2 \\times 8\\,\\Omega} \\approx 0.69\\ \\text{W}"
-    ]
+    ],
+    "code": "Q19",
+    "level": 2,
+    "lesson": 5,
+    "hint": "P = Vpeak²/(2·RL) で計算！電力の出どころは入力信号じゃなく +Vs 電源だよ（Step 5）。"
   },
   {
     "id": 20,
@@ -596,36 +1295,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "V_{\\text{out,max}} \\approx \\frac{V_S}{2} - V_{\\text{drop}} = 7.5 - 1.55 = 5.95\\ \\text{V}"
-    ]
-  },
-  {
-    "id": 21,
-    "topic": "Session 2-3",
-    "en": "Why can't µA741 drive an 8 Ω speaker directly in transient simulation?",
-    "ja": "時間応答で µA741 が 8 Ω スピーカーを直接駆動できない理由は？",
-    "ans": "µA741 is a small-signal op-amp with an output current limit of only ~25 mA (TDA2050 is up to 5 A), so across 8 Ω its output collapses to ±0.325 V (~13 mW). Even at 10 kΩ, 10 kHz distorts due to its low slew rate (~0.5 V/µs).",
-    "ansJa": "µA741 は小信号用で出力電流制限が約 25 mA しかない（TDA2050 は最大 5 A）ため、8 Ω 負荷では出力が ±0.325 V（約 13 mW）に崩壊する。10 kΩ 負荷でも低スルーレート（約 0.5 V/µs）で 10 kHz が歪む。",
-    "kw": [
-      "~25 mA current limit",
-      "collapses to ±0.325 V",
-      "low slew rate (~0.5 V/µs)"
     ],
-    "choices": [
-      "Its ~25 mA output current limit collapses the 8 Ω output to ±0.325 V (and low slew rate hurts 10 kHz).",
-      "µA741 cannot operate with a 15 V power supply.",
-      "µA741 only amplifies DC signals, not AC signals.",
-      "µA741 has a gain of less than 1."
-    ],
-    "choicesJa": [
-      "約 25 mA の出力電流制限により 8 Ω 負荷では ±0.325 V に崩壊する（また低スルーレートで 10 kHz が劣化）。",
-      "µA741 は 15 V 電源では動作しない。",
-      "µA741 は直流専用で交流信号を増幅できない。",
-      "µA741 は利得が 1 未満しかない。"
-    ],
-    "correct": 0,
-    "f": [
-      "I_{\\text{peak}} = \\frac{V_{\\text{peak}}}{R_L} = \\frac{3.33\\ \\text{V}}{8\\,\\Omega} \\approx 0.42\\ \\text{A}\\ \\gg\\ 25\\ \\text{mA}"
-    ]
+    "code": "Q20",
+    "level": 2,
+    "lesson": 5,
+    "hint": "1 V × 33.3 倍 = 33 V なんて 15 V 電源から出せない！上下が平らにつぶれてブザー音になる（Step 5）。"
   },
   {
     "id": 22,
@@ -655,7 +1329,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "P_{\\text{DC}} = P_{\\text{load}} + P_{\\text{IC}},\\qquad P_{\\text{load}} = \\frac{V_{\\text{rms}}^2}{R_L}"
-    ]
+    ],
+    "code": "Q22",
+    "level": 2,
+    "lesson": 5,
+    "hint": "ダミー抵抗は受けた電力をぜんぶ熱に変え、TDA2050 も内部の出力段で発熱するよ（Step 5）。"
   },
   {
     "id": 23,
@@ -686,66 +1364,11 @@ window.QUESTIONS = [
     "f": [
       "V_{\\text{out,max}} \\approx \\frac{V_S}{2} - 1.55\\ \\text{V},\\qquad P_{\\max} = \\frac{V_{\\text{out,max}}^2}{2R_L}",
       "10\\ \\text{V}:\\ 0.74\\ \\text{W} \\;\\longrightarrow\\; 15\\ \\text{V}:\\ 2.21\\ \\text{W}\\quad (R_L = 8\\,\\Omega)"
-    ]
-  },
-  {
-    "id": 24,
-    "topic": "Session 4",
-    "en": "What do you expect when applying a sum of two sinusoids (e.g., 1 kHz + 2 kHz) linearly vs. when clipping?",
-    "ja": "2つの正弦波の和（1 kHz + 2 kHz など）を入力したとき、線形域とクリッピング域でどう違いますか？",
-    "ans": "Linearly, superposition holds: both tones are amplified equally and only the original two spectral peaks appear. Under clipping, nonlinearity generates harmonics plus intermodulation distortion (IMD: f2 ± f1, 2f1 ± f2), sounding harsh/muddy.",
-    "ansJa": "線形域では重ね合わせが成り立ち2成分が同じ倍率で増幅され元の2本のピークしか出ない。クリッピングすると非線形性により高調波に加えて混変調歪み（IMD: f2±f1 等）が生じ濁った音になる。",
-    "kw": [
-      "superposition in linear region",
-      "same shape / 2 peaks",
-      "clipping → harmonics + IMD"
     ],
-    "choices": [
-      "Linear: both tones amplify equally (2 peaks). Clipping: harmonics and intermodulation distortion (IMD) appear.",
-      "The amplifier automatically filters out the lower frequency tone.",
-      "Two tones always cancel each other out to 0 V.",
-      "Clipping removes the higher frequency and leaves a pure 1 kHz sine."
-    ],
-    "choicesJa": [
-      "線形域：2成分が同じ倍率で増幅（ピーク2本のみ）。クリップ時：高調波と混変調歪み（IMD）が発生。",
-      "アンプが自動的に低い方の周波数成分を除去する。",
-      "2つの正弦波は常に打ち消し合って 0 V になる。",
-      "クリッピングすると高い周波数だけ消えて純粋な 1 kHz になる。"
-    ],
-    "correct": 0,
-    "f": [
-      "f_{\\text{IMD}} = m f_1 \\pm n f_2\\quad (\\text{e.g. } f_2 - f_1,\\ 2f_1 - f_2,\\ 2f_2 - f_1)"
-    ]
-  },
-  {
-    "id": 25,
-    "topic": "Session 4",
-    "en": "What is the simulated -3 dB bandwidth, and why can measured MATLAB sweep results differ from simulation?",
-    "ja": "シミュレーションの -3 dB 帯域幅と、MATLAB スイープ実測と差が出る理由は？",
-    "ans": "Simulated BW is 24.6 Hz–79.6 kHz (8 Ω; 27.8 Hz–78.9 kHz for 6.8 Ω). Differences arise from: 48 kHz PC DAC Nyquist limit (24 kHz, so fH needs a signal generator), actual RL (6.8 vs 8 Ω), ±20% electrolytic tolerance, and PC output filters.",
-    "ansJa": "解析帯域は 24.6 Hz〜79.6 kHz（8 Ω、6.8 Ω では 27.8 Hz〜78.9 kHz）。実測差の理由は ① 48 kHz PC DAC のナイキスト限界（24 kHz、上限 fH 測定は信号発生器が必要）、② 負荷抵抗の差（6.8 Ω vs 8 Ω）、③ 電解コンデンサの ±20% 公差、④ PC 出力フィルタ。",
-    "kw": [
-      "24.6 Hz – 79.6 kHz",
-      "48 kHz DAC Nyquist (24 kHz)",
-      "RL difference",
-      "±20% cap tolerance"
-    ],
-    "choices": [
-      "24.6 Hz–79.6 kHz (8 Ω); differences come from PC 24 kHz Nyquist limit, actual RL, ±20% cap tolerance, and PC audio filters.",
-      "50 Hz–100 Hz; differences only come from oscilloscope probe length.",
-      "0 Hz–20 kHz; PC sound cards can test up to 1 MHz directly.",
-      "1 kHz–10 kHz; electrolytic capacitors have 0.01% tolerance."
-    ],
-    "choicesJa": [
-      "24.6 Hz〜79.6 kHz（8 Ω）。差の理由は PC 24 kHz ナイキスト限界・実負荷 RL・電解 ±20% 公差・PC 出力フィルタ。",
-      "50 Hz〜100 Hz。差の理由はオシロプローブの長さだけ。",
-      "0 Hz〜20 kHz。PC サウンドカードは 1 MHz まで直接測定できる。",
-      "1 kHz〜10 kHz。電解コンデンサの公差は 0.01% である。"
-    ],
-    "correct": 0,
-    "f": [
-      "f_{\\text{Nyquist}} = \\frac{F_s}{2} = \\frac{48\\ \\text{kHz}}{2} = 24\\ \\text{kHz}\\ \\ll\\ f_H \\approx 79\\ \\text{kHz}"
-    ]
+    "code": "Q23",
+    "level": 2,
+    "lesson": 5,
+    "hint": "利得は抵抗比（R5/R4）で決まるから不変！変わるのは天井の高さ（ヘッドルーム）と最大電力（Step 5）。"
   },
   {
     "id": 26,
@@ -776,7 +1399,11 @@ window.QUESTIONS = [
     "f": [
       "\\text{HPF: } C_1R_3 \\approx 3.3\\ \\text{Hz},\\quad C_4R_4 \\approx 10.6\\ \\text{Hz},\\quad C_7R_L \\approx 20\\ \\text{Hz}",
       "\\text{LPF: } (R_1 \\parallel R_2)\\,C_2 \\approx 0.14\\ \\text{Hz}"
-    ]
+    ],
+    "code": "Q26",
+    "level": 2,
+    "lesson": 4,
+    "hint": "HPF は C1–R3、C4–R4、C7–RL の 3 つ！LPF はバイアス部の (R1∥R2) + C2 の 1 つ！（Step 4）。"
   },
   {
     "id": 27,
@@ -805,7 +1432,177 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "G = 1 + \\frac{R_5}{R_4},\\qquad V_{\\text{pin4,DC}} = V_S\\,\\frac{R_2}{R_1 + R_2}"
-    ]
+    ],
+    "code": "Q27",
+    "level": 2,
+    "lesson": 4,
+    "hint": "信号経路の DC ブロックは入口 C1 と出口 C7。利得は R5・R4、出力 DC は R1・R2（と C4）（Step 4）。"
+  },
+  {
+    "id": 40,
+    "topic": "Official Ex 1-8",
+    "en": "[Summary Terminology] Distinguish between a 'decoupling (coupling) capacitor' and a 'bypass capacitor' as defined in the course summary.",
+    "ja": "[公式 Summary 用語] 配布資料の定義における『カップリング／デカップリングコンデンサ』と『バイパスコンデンサ』の違いは？",
+    "ans": "A coupling/de-coupling capacitor is in SERIES with the signal path: it passes AC and blocks DC (C1, C7). A bypass capacitor goes from the supply/bias node to GROUND: it shunts AC noise/ripple to keep DC steady (C2, C3, C5).",
+    "ansJa": "カップリング（デカップリング）コンデンサは信号経路に『直列』に入り AC を通して DC を遮断（C1, C7）。バイパスコンデンサは電源・バイアス点から『GND』へ入りノイズを逃がして DC を安定化（C2, C3, C5）。",
+    "kw": [
+      "in series: passes AC, blocks DC",
+      "to ground: keeps DC steady",
+      "C1, C7 vs C2, C3, C5"
+    ],
+    "choices": [
+      "In series with signal (passes AC, blocks DC: C1, C7) vs. from supply/bias to ground (keeps DC steady: C2, C3, C5).",
+      "Both are connected in series with the speaker.",
+      "Decoupling capacitors only work at DC, while bypass capacitors block all AC.",
+      "Bypass capacitors set the closed-loop gain, while decoupling capacitors set the supply voltage."
+    ],
+    "choicesJa": [
+      "信号経路に直列（AC通過・DC遮断：C1, C7）vs. 電源・バイアスからGNDへ（DC安定化：C2, C3, C5）。",
+      "どちらもスピーカーと直列に接続する。",
+      "デカップリングはDC専用、バイパスはすべてのACを遮断する。",
+      "バイパスは利得を決め、デカップリングは電源電圧を決める。"
+    ],
+    "correct": 0,
+    "f": [],
+    "code": "Q40",
+    "level": 2,
+    "lesson": 1,
+    "hint": "信号経路に「直列」がカップリング（C1, C7）、電源・バイアスから「GND へ」がバイパス（C2, C3, C5）（Step 1）。"
+  },
+  {
+    "id": 15,
+    "topic": "Session 2 AC",
+    "en": "When replacing TDA2050 with µA741 (RL = 10 kΩ), how does AC behavior change and what does R6C6 do?",
+    "ja": "µA741（RL=10 kΩ）に替えたときの周波数特性の変化と R6C6 の影響は？",
+    "ans": "µA741 has lower GBWP (~1 MHz), cutting fH from ~80 kHz to ~30 kHz. Its high output resistance (~150 Ω) interacts with C6 (0.47 µF) to create an extra pole, reducing phase margin and causing a +5.5 dB resonant peak near 10–12 kHz.",
+    "ansJa": "µA741 は GBWP（約 1 MHz）が小さく上限 fH が約 80 kHz → 30 kHz に低下する。さらに高い出力抵抗（約 150 Ω）と C6（0.47 µF）が追加の極を作り位相余裕が減って 10–12 kHz 付近に +5.5 dB の共振ピークが発生する。",
+    "kw": [
+      "lower GBWP (~1 MHz)",
+      "high Rout (~150 Ω)",
+      "extra pole",
+      "+5.5 dB resonant peak"
+    ],
+    "choices": [
+      "Lower GBWP cuts fH to ~30 kHz, and µA741's high Rout (~150 Ω) + C6 causes a +5.5 dB resonant peak near 10–12 kHz.",
+      "Bandwidth expands to 10 MHz and R6C6 makes the gain completely flat.",
+      "Midband gain drops to 0 dB because µA741 has no negative feedback.",
+      "R6C6 eliminates all distortion and doubles the output current."
+    ],
+    "choicesJa": [
+      "GBWP 低下で fH が約 30 kHz に下がり、高い出力抵抗（約 150 Ω）と C6 により 10–12 kHz に +5.5 dB の共振ピークが出る。",
+      "帯域が 10 MHz に広がり、R6C6 で完全に平坦になる。",
+      "µA741 は負帰還できないため通過帯域利得が 0 dB になる。",
+      "R6C6 がすべての歪みを消し出力電流を 2 倍にする。"
+    ],
+    "correct": 0,
+    "f": [
+      "f_H \\approx \\frac{\\text{GBWP}}{G} = \\frac{1\\ \\text{MHz}}{33.35} \\approx 30\\ \\text{kHz}",
+      "f_p \\approx \\frac{1}{2\\pi\\,(R_{\\text{out}} + R_6)\\,C_6} = \\frac{1}{2\\pi\\,(152\\,\\Omega)(0.47\\,\\mu\\text{F})} \\approx 2.2\\ \\text{kHz}"
+    ],
+    "code": "Q15",
+    "level": 3,
+    "lesson": 6,
+    "hint": "µA741 は GBWP が小さく、出力抵抗（150 Ω）が高いので C6 と組み合わさって共振ピークが出る（Step 6）。"
+  },
+  {
+    "id": 21,
+    "topic": "Session 2-3",
+    "en": "Why can't µA741 drive an 8 Ω speaker directly in transient simulation?",
+    "ja": "時間応答で µA741 が 8 Ω スピーカーを直接駆動できない理由は？",
+    "ans": "µA741 is a small-signal op-amp with an output current limit of only ~25 mA (TDA2050 is up to 5 A), so across 8 Ω its output collapses to ±0.325 V (~13 mW). Even at 10 kΩ, 10 kHz distorts due to its low slew rate (~0.5 V/µs).",
+    "ansJa": "µA741 は小信号用で出力電流制限が約 25 mA しかない（TDA2050 は最大 5 A）ため、8 Ω 負荷では出力が ±0.325 V（約 13 mW）に崩壊する。10 kΩ 負荷でも低スルーレート（約 0.5 V/µs）で 10 kHz が歪む。",
+    "kw": [
+      "~25 mA current limit",
+      "collapses to ±0.325 V",
+      "low slew rate (~0.5 V/µs)"
+    ],
+    "choices": [
+      "Its ~25 mA output current limit collapses the 8 Ω output to ±0.325 V (and low slew rate hurts 10 kHz).",
+      "µA741 cannot operate with a 15 V power supply.",
+      "µA741 only amplifies DC signals, not AC signals.",
+      "µA741 has a gain of less than 1."
+    ],
+    "choicesJa": [
+      "約 25 mA の出力電流制限により 8 Ω 負荷では ±0.325 V に崩壊する（また低スルーレートで 10 kHz が劣化）。",
+      "µA741 は 15 V 電源では動作しない。",
+      "µA741 は直流専用で交流信号を増幅できない。",
+      "µA741 は利得が 1 未満しかない。"
+    ],
+    "correct": 0,
+    "f": [
+      "I_{\\text{peak}} = \\frac{V_{\\text{peak}}}{R_L} = \\frac{3.33\\ \\text{V}}{8\\,\\Omega} \\approx 0.42\\ \\text{A}\\ \\gg\\ 25\\ \\text{mA}"
+    ],
+    "code": "Q21",
+    "level": 3,
+    "lesson": 6,
+    "hint": "µA741 は最大 25 mA しか電流を出せないから、8 Ω の重い負荷は全然鳴らせないよ（Step 6）。"
+  },
+  {
+    "id": 24,
+    "topic": "Session 4",
+    "en": "What do you expect when applying a sum of two sinusoids (e.g., 1 kHz + 2 kHz) linearly vs. when clipping?",
+    "ja": "2つの正弦波の和（1 kHz + 2 kHz など）を入力したとき、線形域とクリッピング域でどう違いますか？",
+    "ans": "Linearly, superposition holds: both tones are amplified equally and only the original two spectral peaks appear. Under clipping, nonlinearity generates harmonics plus intermodulation distortion (IMD: f2 ± f1, 2f1 ± f2), sounding harsh/muddy.",
+    "ansJa": "線形域では重ね合わせが成り立ち2成分が同じ倍率で増幅され元の2本のピークしか出ない。クリッピングすると非線形性により高調波に加えて混変調歪み（IMD: f2±f1 等）が生じ濁った音になる。",
+    "kw": [
+      "superposition in linear region",
+      "same shape / 2 peaks",
+      "clipping → harmonics + IMD"
+    ],
+    "choices": [
+      "Linear: both tones amplify equally (2 peaks). Clipping: harmonics and intermodulation distortion (IMD) appear.",
+      "The amplifier automatically filters out the lower frequency tone.",
+      "Two tones always cancel each other out to 0 V.",
+      "Clipping removes the higher frequency and leaves a pure 1 kHz sine."
+    ],
+    "choicesJa": [
+      "線形域：2成分が同じ倍率で増幅（ピーク2本のみ）。クリップ時：高調波と混変調歪み（IMD）が発生。",
+      "アンプが自動的に低い方の周波数成分を除去する。",
+      "2つの正弦波は常に打ち消し合って 0 V になる。",
+      "クリッピングすると高い周波数だけ消えて純粋な 1 kHz になる。"
+    ],
+    "correct": 0,
+    "f": [
+      "f_{\\text{IMD}} = m f_1 \\pm n f_2\\quad (\\text{e.g. } f_2 - f_1,\\ 2f_1 - f_2,\\ 2f_2 - f_1)"
+    ],
+    "code": "Q24",
+    "level": 3,
+    "lesson": 5,
+    "hint": "線形ならそのまま 2 本のピーク。クリップすると高調波に加えて 2 つの音の和・差（IMD）が出る（Step 5）。"
+  },
+  {
+    "id": 25,
+    "topic": "Session 4",
+    "en": "What is the simulated -3 dB bandwidth, and why can measured MATLAB sweep results differ from simulation?",
+    "ja": "シミュレーションの -3 dB 帯域幅と、MATLAB スイープ実測と差が出る理由は？",
+    "ans": "Simulated BW is 24.6 Hz–79.6 kHz (8 Ω; 27.8 Hz–78.9 kHz for 6.8 Ω). Differences arise from: 48 kHz PC DAC Nyquist limit (24 kHz, so fH needs a signal generator), actual RL (6.8 vs 8 Ω), ±20% electrolytic tolerance, and PC output filters.",
+    "ansJa": "解析帯域は 24.6 Hz〜79.6 kHz（8 Ω、6.8 Ω では 27.8 Hz〜78.9 kHz）。実測差の理由は ① 48 kHz PC DAC のナイキスト限界（24 kHz、上限 fH 測定は信号発生器が必要）、② 負荷抵抗の差（6.8 Ω vs 8 Ω）、③ 電解コンデンサの ±20% 公差、④ PC 出力フィルタ。",
+    "kw": [
+      "24.6 Hz – 79.6 kHz",
+      "48 kHz DAC Nyquist (24 kHz)",
+      "RL difference",
+      "±20% cap tolerance"
+    ],
+    "choices": [
+      "24.6 Hz–79.6 kHz (8 Ω); differences come from PC 24 kHz Nyquist limit, actual RL, ±20% cap tolerance, and PC audio filters.",
+      "50 Hz–100 Hz; differences only come from oscilloscope probe length.",
+      "0 Hz–20 kHz; PC sound cards can test up to 1 MHz directly.",
+      "1 kHz–10 kHz; electrolytic capacitors have 0.01% tolerance."
+    ],
+    "choicesJa": [
+      "24.6 Hz〜79.6 kHz（8 Ω）。差の理由は PC 24 kHz ナイキスト限界・実負荷 RL・電解 ±20% 公差・PC 出力フィルタ。",
+      "50 Hz〜100 Hz。差の理由はオシロプローブの長さだけ。",
+      "0 Hz〜20 kHz。PC サウンドカードは 1 MHz まで直接測定できる。",
+      "1 kHz〜10 kHz。電解コンデンサの公差は 0.01% である。"
+    ],
+    "correct": 0,
+    "f": [
+      "f_{\\text{Nyquist}} = \\frac{F_s}{2} = \\frac{48\\ \\text{kHz}}{2} = 24\\ \\text{kHz}\\ \\ll\\ f_H \\approx 79\\ \\text{kHz}"
+    ],
+    "code": "Q25",
+    "level": 3,
+    "lesson": 6,
+    "hint": "48 kHz サンプリングの PC は半分（24 kHz）までしか出せないから、上限 79 kHz には届かない！（Step 6）。"
   },
   {
     "id": 28,
@@ -835,7 +1632,11 @@ window.QUESTIONS = [
     "f": [
       "V_{\\text{pin4}} = 15 \\times \\frac{22}{33 + 22} = 6.0\\ \\text{V}",
       "\\text{headroom: } \\underbrace{6\\ \\text{V}}_{\\text{down to GND}} \\;<\\; \\underbrace{9\\ \\text{V}}_{\\text{up to } V_S}"
-    ]
+    ],
+    "code": "Q28",
+    "level": 3,
+    "lesson": 5,
+    "hint": "分圧 15 × 22/(33+22) = 6.0 V！ 7.5 V より下に下がったので、床（0 V）が近くて下半分が先にぶつかる（Step 5）。"
   },
   {
     "id": 29,
@@ -864,7 +1665,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "v_{\\text{pin1}}(t) = 10 + 0.2\\sin(2\\pi \\cdot 1000\\,t)\\ \\ \\text{V}"
-    ]
+    ],
+    "code": "Q29",
+    "level": 3,
+    "lesson": 4,
+    "hint": "C1 が元の 3.3 V を消して、R1/R2 が新しい中心 Vs/2 = 10 V に載せ替える。波の大きさ 0.2 Vp はそのまま！（Step 4）。"
   },
   {
     "id": 30,
@@ -893,7 +1698,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "v_{\\text{pin4}}(t) = 10 + 6.67\\sin\\omega t\\ \\text{V},\\qquad v_{\\text{spk}}(t) = 6.67\\sin\\omega t\\ \\text{V}"
-    ]
+    ],
+    "code": "Q30",
+    "level": 3,
+    "lesson": 4,
+    "hint": "AC 振幅は 0.2 × 33.35 = 6.67 Vp！Pin 4 は 10 V ± 6.67 V、スピーカーは C7 で 10 V が消えて ±6.67 V（Step 4）。"
   },
   {
     "id": 31,
@@ -922,7 +1731,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "V_{\\text{peak}} = 33.35 \\times 0.1 = 3.34\\ \\text{V},\\qquad P = \\frac{V_{\\text{peak}}^2}{2R_L} = \\frac{3.335^2}{16} \\approx 0.70\\ \\text{W}"
-    ]
+    ],
+    "code": "Q31",
+    "level": 3,
+    "lesson": 5,
+    "hint": "Vpeak = 0.1 × 33.35 = 3.34 V（12 V 電源でも 6 ± 3.34 V なのでセーフ！）。あとは P = Vpeak²/(2×8)（Step 5）。"
   },
   {
     "id": 32,
@@ -951,7 +1764,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "33.35 \\times 0.5\\ \\text{V} = 16.7\\ \\text{V}\\ \\gg\\ 6\\ \\text{V headroom} \\;\\Rightarrow\\; \\text{clipping}"
-    ]
+    ],
+    "code": "Q32",
+    "level": 3,
+    "lesson": 5,
+    "hint": "0.5 × 33.35 = 16.7 Vp は 12 V 電源に全然収まらない！6 V 中心で上下のレールにぶつかって平らになる（Step 5）。"
   },
   {
     "id": 33,
@@ -981,7 +1798,11 @@ window.QUESTIONS = [
     "f": [
       "G = 10^{25/20} = 17.78",
       "R_5 = (G - 1)\\,R_4 = 16.78 \\times 680\\,\\Omega \\approx 11.4\\ \\text{k}\\Omega"
-    ]
+    ],
+    "code": "Q33",
+    "level": 3,
+    "lesson": 6,
+    "hint": "まず 25 dB を倍率に直す（10^(25/20) = 17.78）。そこから R5 = (G − 1) × 680 Ω！（Step 6）。"
   },
   {
     "id": 34,
@@ -1011,7 +1832,11 @@ window.QUESTIONS = [
     "f": [
       "R_4 = \\frac{R_5}{G - 1} = \\frac{22\\,\\text{k}\\Omega}{16.78} \\approx 1.31\\ \\text{k}\\Omega",
       "f = \\frac{1}{2\\pi R_4 C_4} = \\frac{1}{2\\pi\\,(1.31\\,\\text{k}\\Omega)(22\\,\\mu\\text{F})} \\approx 5.5\\ \\text{Hz}"
-    ]
+    ],
+    "code": "Q34",
+    "level": 3,
+    "lesson": 6,
+    "hint": "R4 = 22 kΩ / (17.78 − 1) ≈ 1.31 kΩ。R4 が約 2 倍になるので fc = 1/(2πR4C4) は約半分に下がる！（Step 6）。"
   },
   {
     "id": 35,
@@ -1040,7 +1865,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "C_1 \\ge \\frac{1}{2\\pi R_3 f_c} = \\frac{1}{2\\pi\\,(22\\,\\text{k}\\Omega)(2\\ \\text{Hz})} \\approx 3.6\\,\\mu\\text{F} \\;\\to\\; 4.7\\,\\mu\\text{F}"
-    ]
+    ],
+    "code": "Q35",
+    "level": 3,
+    "lesson": 6,
+    "hint": "1 次フィルタの傾きは ±20 dB/decade！ C1 = 1/(2π · 22k · 2 Hz) で逆算しよう（Step 6）。"
   },
   {
     "id": 36,
@@ -1069,7 +1898,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "f_c = \\frac{1}{2\\pi R_L C_7}:\\quad 8\\,\\Omega \\to 19.9\\ \\text{Hz},\\qquad 4\\,\\Omega \\to 39.8\\ \\text{Hz}"
-    ]
+    ],
+    "code": "Q36",
+    "level": 3,
+    "lesson": 6,
+    "hint": "RL が 8 Ω → 4 Ω（半分）になると、分母が半分なので fc が 2 倍の 40 Hz に上がって低音が減る！（Step 6）。"
   },
   {
     "id": 37,
@@ -1098,7 +1931,11 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "C_7 \\ge \\frac{1}{2\\pi\\,(4\\,\\Omega)(20\\ \\text{Hz})} \\approx 1989\\,\\mu\\text{F} \\;\\to\\; 2200\\,\\mu\\text{F}"
-    ]
+    ],
+    "code": "Q37",
+    "level": 3,
+    "lesson": 6,
+    "hint": "RL が半分（4 Ω）になったので、同じ 20 Hz を保つには C7 を 2 倍の約 2000 µF（標準 2200 µF）にする（Step 6）。"
   },
   {
     "id": 38,
@@ -1128,7 +1965,11 @@ window.QUESTIONS = [
     "f": [
       "G(j\\omega) = \\frac{1 + j\\omega\\,(R_4 + R_5)\\,C_4}{1 + j\\omega\\,R_4 C_4}",
       "f_1 = \\frac{1}{2\\pi\\,(R_4 + R_5)\\,C_4} \\approx 0.32\\ \\text{Hz},\\qquad f_2 = \\frac{1}{2\\pi R_4 C_4} \\approx 10.6\\ \\text{Hz}"
-    ]
+    ],
+    "code": "Q38",
+    "level": 3,
+    "lesson": 6,
+    "hint": "坂の入口 f1 = 1/(2π(R4+R5)C4) ≈ 0.32 Hz、坂の出口 f2 = 1/(2πR4C4) ≈ 10.6 Hz の 2 つ！（Step 6）。"
   },
   {
     "id": 39,
@@ -1158,33 +1999,10 @@ window.QUESTIONS = [
     "correct": 0,
     "f": [
       "G_{\\text{DC}} = 33.35 \\;\\Rightarrow\\; 33.35 \\times \\frac{V_S}{2} \\gg V_S \\;\\Rightarrow\\; v_{\\text{pin4}} \\approx V_S\\ \\ (\\text{stuck})"
-    ]
-  },
-  {
-    "id": 40,
-    "topic": "Official Ex 1-8",
-    "en": "[Summary Terminology] Distinguish between a 'decoupling (coupling) capacitor' and a 'bypass capacitor' as defined in the course summary.",
-    "ja": "[公式 Summary 用語] 配布資料の定義における『カップリング／デカップリングコンデンサ』と『バイパスコンデンサ』の違いは？",
-    "ans": "A coupling/de-coupling capacitor is in SERIES with the signal path: it passes AC and blocks DC (C1, C7). A bypass capacitor goes from the supply/bias node to GROUND: it shunts AC noise/ripple to keep DC steady (C2, C3, C5).",
-    "ansJa": "カップリング（デカップリング）コンデンサは信号経路に『直列』に入り AC を通して DC を遮断（C1, C7）。バイパスコンデンサは電源・バイアス点から『GND』へ入りノイズを逃がして DC を安定化（C2, C3, C5）。",
-    "kw": [
-      "in series: passes AC, blocks DC",
-      "to ground: keeps DC steady",
-      "C1, C7 vs C2, C3, C5"
     ],
-    "choices": [
-      "In series with signal (passes AC, blocks DC: C1, C7) vs. from supply/bias to ground (keeps DC steady: C2, C3, C5).",
-      "Both are connected in series with the speaker.",
-      "Decoupling capacitors only work at DC, while bypass capacitors block all AC.",
-      "Bypass capacitors set the closed-loop gain, while decoupling capacitors set the supply voltage."
-    ],
-    "choicesJa": [
-      "信号経路に直列（AC通過・DC遮断：C1, C7）vs. 電源・バイアスからGNDへ（DC安定化：C2, C3, C5）。",
-      "どちらもスピーカーと直列に接続する。",
-      "デカップリングはDC専用、バイパスはすべてのACを遮断する。",
-      "バイパスは利得を決め、デカップリングは電源電圧を決める。"
-    ],
-    "correct": 0,
-    "f": []
+    "code": "Q39",
+    "level": 3,
+    "lesson": 6,
+    "hint": "C4 短絡 → DC も 33 倍しようとして正の天井に張り付き、波が一切出ない一直線になる（Step 6）。"
   }
 ];
