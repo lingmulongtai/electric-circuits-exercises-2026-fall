@@ -750,3 +750,55 @@ sub, sup { line-height: 0; font-size: .72em; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- Interactive schematic (🔌 回路図で理解) ---------- */
+.circ-legend { margin: 4px 0 10px; }
+.circ-chip { cursor: pointer; font-family: var(--f-jp); color: var(--ink); background: var(--bf, #fff); border-color: var(--bc, var(--ink-soft)); line-height: 1.9; }
+.circ-chip:hover, .circ-chip.on { box-shadow: 2px 2px 0 var(--bc); transform: translate(-1px, -1px); }
+.circ-chip small { color: var(--ink-soft); }
+.circ-wrap { padding: 12px 8px 4px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.circ-svg { display: block; width: 100%; min-width: 640px; height: auto; }
+.circ-credit { margin: 2px 6px 0; font-size: .78rem; color: var(--soft); text-align: right; }
+.circ-svg .wire, .circ-svg .ink { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.circ-svg .ink[fill] { fill: #fffdf7; }
+.circ-svg .pol { font: 700 17px var(--f-hand); fill: var(--red); }
+.circ-svg .blk { stroke-width: 1.6; stroke-opacity: .55; opacity: .55; cursor: pointer; transition: opacity .2s; }
+.circ-svg .blk:hover { opacity: .8; }
+.circ-svg.has-sel .blk { opacity: .22; }
+.circ-svg.has-sel .blk.on { opacity: .95; stroke-opacity: 1; stroke-width: 2.6; }
+.circ-svg .cp { cursor: pointer; outline: none; transition: opacity .2s; }
+.circ-svg .cp .hit { fill: transparent; stroke: none; }
+.circ-svg .cp:hover .hit, .circ-svg .cp:focus-visible .hit { fill: var(--bf); stroke: var(--bc); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.circ-svg.has-sel .cp:not(.on) { opacity: .4; }
+.circ-svg .cp.on .hit { fill: #fff5b8; stroke: var(--bc); stroke-width: 3; }
+.circ-svg .cp.on .ink { stroke: var(--bc); stroke-width: 3.4; }
+.circ-svg .qmark { display: none; font: 700 30px var(--f-hand); fill: var(--red); }
+.circ-svg.quiz .cp.on .lbl { display: none; }
+.circ-svg.quiz .cp.on .qmark { display: inline; }
+.circ-svg.quiz .cp.on .hit { stroke: var(--red); animation: circ-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes circ-pulse { from { stroke-width: 2; } to { stroke-width: 5; } }
+.circ-panel { border-left: 6px solid var(--bc, var(--ink)); margin-top: 14px; }
+.circ-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 4px; }
+.circ-badge { display: inline-block; padding: 0 12px; font: 700 1.05rem var(--f-hand); background: var(--bf, var(--hl-yellow)); border: 2px solid var(--bc, var(--ink)); border-radius: var(--r-sketch); }
+.circ-title { margin: 6px 0 0; font: 700 1.6rem/1.25 var(--f-hand); }
+.circ-title.jp { font: 600 1.25rem/1.45 var(--f-jp); }
+.circ-sub { margin: 2px 0 8px; color: var(--ink-soft); }
+.circ-role { margin: 8px 0; }
+.circ-role b { background: linear-gradient(transparent 55%, var(--hl-yellow) 55%); }
+.circ-en { margin: 10px 0; padding: 10px 14px 10px; background: var(--sticky); border-radius: var(--r-card); box-shadow: 2px 3px 0 rgba(90, 70, 40, .12); }
+.circ-en-tag { display: block; font: 700 1rem var(--f-hand); color: var(--red); }
+.circ-whatif { margin: 10px 0 4px; }
+.circ-whatif details { margin: 6px 0; padding: 4px 10px; border: 1.5px dashed var(--faint); border-radius: var(--r-card); background: #fff; }
+.circ-whatif summary { cursor: pointer; font-weight: 600; }
+.circ-whatif p { margin: 4px 0 2px; }
+.circ-h { margin: 26px 0 0; font: 600 1.3rem var(--f-jp); }
+.circ-qa .num { width: auto; min-width: 64px; padding: 0 8px; font-size: 1rem; border-radius: var(--r-sketch); }
+.circ-qa .entry-body { padding-left: 8px; }
+@media (max-width: 720px) {
+  .circ-title { font-size: 1.4rem; }
+  .circ-qa .num { min-width: 54px; }
+  #circSeg button { padding: 2px 7px 0; font-size: .9rem; white-space: nowrap; }
+  .circ-legend .circ-chip { font-size: .82rem; line-height: 1.7; padding: 0 8px; }
+  .circ-wrap { margin: 0 -8px; padding: 8px 4px 2px; }
+  .circ-svg { min-width: 600px; }
+}
