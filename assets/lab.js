@@ -51,6 +51,38 @@ window.LAB_GUIDE = {
     { pin: 5, name: '+Vs (+15 V)', row: '奥列（奇数）', conn: 'DC 電源の＋（10〜15 V）& C3・C5 の＋側', color: '#e07a3f' }
   ],
 
+  breadboard: {
+    note: '列 1〜29 だけで完結（30列ハーフでも63列フルの左半分でも電源レール分断を踏まずに組めます）。下段の赤レールは使わず、上下の青レールを黒ジャンパで共通 GND にします。',
+    steps: [
+      { id: 'all', label: '全部表示', summary: '全 15 部品＋ジャンパ 4 本の完成図。部品をタップすると挿す穴番号と極性が出ます。' },
+      { id: 's1', label: '① 電源＆IC', summary: 'まず上下の青レール（GND）をつなぎ、TDA2050 を中央溝またぎ（13e, 14f, 15e, 16f, 17e）で挿して電源線とバイパスコンデンサ（C5, C3）を置きます。' },
+      { id: 's2', label: '② バイアス', summary: '列 7 を中点 VBIAS (+7.5 V) にして、R1・R2（22 kΩ）と C2（100 µF）を挿します。7e は DMM 測定用に空けておきます。' },
+      { id: 's3', label: '③ 入力＆帰還', summary: '列 10 を入力 IN にして C1・R3 を Pin 1（列 13）へつなぎ、下側で R5（Pin 2↔Pin 4）と C4–R4（Pin 2→列 11→GND）を挿します。' },
+      { id: 's4', label: '④ 出力＆負荷', summary: 'Pin 4（列 16 下）に R6–C6（スナバ）をつなぎ、橙ジャンパで列 22 へ引き出して C7（1000 µF）→ 列 25 → 負荷抵抗 RL → 下段 GND へ落とします。' }
+    ],
+    items: [
+      { id: 'J_GND1', step: 's1', kind: 'wire', color: '#2e3a55', label: '黒線', val: '上下GND接続', from: '上段青(列2)', to: '下段青(列2)', tip: '上下の青レールを共通 GND (0 V) にする。下段の赤レールは誤配線防止のため使わない。' },
+      { id: 'U1', step: 's1', kind: 'ic', color: '#3a4357', label: 'TDA2050', val: 'Pentawatt 5-pin', from: '1:13e / 2:14f / 3:15e', to: '4:16f / 5:17e', tip: '印字面を手前（下）・金属タブを上にして中央溝をまたぐ。足を軽く広げて 1 列ずつずらすと隣ピンと絶対ショートしない。' },
+      { id: 'J_P3', step: 's1', kind: 'wire', color: '#2e3a55', label: '黒線(Pin3)', val: 'Pin3→GND', from: '15a (Pin 3)', to: '上段青(列15)', tip: 'TDA2050 の 3番ピン（−Vs）を共通 GND に落とす。' },
+      { id: 'J_P5', step: 's1', kind: 'wire', color: '#d2554d', label: '赤線(Pin5)', val: 'Pin5→+Vs', from: '17a (Pin 5)', to: '上段赤(列17)', tip: 'TDA2050 の 5番ピン（+Vs）へ +15 V を供給する。' },
+      { id: 'C5', step: 's1', kind: 'cap_np', color: '#e07a3f', label: 'C5', val: '100 nF (104)', from: '17b (Pin 5)', to: '上段青(列18)', tip: '無極性セラミック。Pin 5 のすぐ横から最短で GND へ挿して高周波発振を防ぐ。' },
+      { id: 'C3', step: 's1', kind: 'cap_el', color: '#e07a3f', label: 'C3', val: '1000 µF 電解', from: '＋ 上段赤(列20)', to: '− 上段青(列20)', tip: '極性注意！＋を上段赤(+Vs)、白い帯の−を上段青(GND)に挿す。' },
+      { id: 'R1', step: 's2', kind: 'res', color: '#7b5fc4', label: 'R1', val: '22 kΩ', from: '上段赤(列7)', to: '7a (VBIAS)', tip: '無極性。R2 と 1:1 分圧して列 7 に +Vs/2 (+7.5 V) を作る。' },
+      { id: 'R2', step: 's2', kind: 'res', color: '#7b5fc4', label: 'R2', val: '22 kΩ', from: '7b (VBIAS)', to: '上段青(列8)', tip: '無極性。列 7 (VBIAS) と上段 GND を結ぶ。' },
+      { id: 'C2', step: 's2', kind: 'cap_el', color: '#7b5fc4', label: 'C2', val: '100 µF 電解', from: '＋ 7c (VBIAS)', to: '− 上段青(列6)', tip: '極性注意！＋を列 7 (VBIAS)、白い帯の−を上段青(GND)へ。電源リップルを除去する。' },
+      { id: 'C1', step: 's3', kind: 'cap_el', color: '#3d7fc4', label: 'C1', val: '2.2 µF', from: '− 10c (IN)', to: '＋ 13c (Pin 1)', tip: '電解なら＋を Pin 1 側 (13c)、−を入力側 (10c) へ。フィルムなら無極性。入力信号と CH1 は 10a につなぐ。' },
+      { id: 'R3', step: 's3', kind: 'res', color: '#3d7fc4', label: 'R3', val: '22 kΩ', from: '7d (VBIAS)', to: '13d (Pin 1)', tip: '無極性。列 7 (VBIAS) から Pin 1 (列 13) へ横に渡す。' },
+      { id: 'R5', step: 's3', kind: 'res', color: '#3f8f5f', label: 'R5', val: '22 kΩ', from: '14g (Pin 2)', to: '16g (Pin 4)', tip: '無極性（p.7表は誤植なので必ず 22 kΩ！）。Pin 4 と Pin 2 を結ぶ負帰還抵抗。' },
+      { id: 'C4', step: 's3', kind: 'cap_el', color: '#3f8f5f', label: 'C4', val: '22 µF 電解', from: '＋ 14i (Pin 2)', to: '− 11i (中継)', tip: '極性注意！＋を Pin 2 側 (14i)、白い帯の−を列 11 (R4 側) へ。' },
+      { id: 'R4', step: 's3', kind: 'res', color: '#3f8f5f', label: 'R4', val: '680 Ω', from: '11j (C4−側)', to: '下段青(列11)', tip: '無極性（p.7表は誤植なので必ず 680 Ω！）。C4 と直列で下段 GND へ落とす。' },
+      { id: 'R6', step: 's4', kind: 'res', color: '#2f8f9d', label: 'R6', val: '2.2 Ω', from: '16i (Pin 4)', to: '20i (スナバ)', tip: '無極性。Pin 4 から列 20 へ横に渡す高周波安定化抵抗。' },
+      { id: 'C6', step: 's4', kind: 'cap_np', color: '#2f8f9d', label: 'C6', val: '0.47 µF (474)', from: '20j (R6先)', to: '下段青(列20)', tip: '無極性フィルム。R6 と直列で下段 GND へ落とす（ゾーベル回路）。' },
+      { id: 'J_OUT', step: 's4', kind: 'wire', color: '#e3963e', label: '橙線(OUT)', val: 'Pin4→C7＋', from: '16h (Pin 4)', to: '22h (C7＋側)', tip: 'Pin 4 出力を右側の広い列 22 へ引き出すジャンパ線。' },
+      { id: 'C7', step: 's4', kind: 'cap_el', color: '#d2554d', label: 'C7', val: '1000 µF 電解', from: '＋ 22g (Pin 4)', to: '− 25g (負荷側)', tip: '極性超重要！＋を Pin 4 側 (22g)、白い帯の−を負荷側 (25g) へ。+7.5 V の DC を遮断する。' },
+      { id: 'RL', step: 's4', kind: 'load', color: '#d2554d', label: 'RL', val: '6.8 Ω / 8 Ω 負荷', from: '25i (C7後)', to: '下段青(列27)', tip: '必ず C7 の後ろ (列 25) ↔ 下段 GND に挿す。電力抵抗は発熱するので足を少し浮かせて挿す！オシロ CH2 は 25f で測る。' }
+    ]
+  },
+
   bom: [
     { id: 'U1', part: 'TDA2050', val: 'Pentawatt 5-pin', kind: 'パワーアンプ IC', mark: '印字面を正面・穴あきタブ上で左から 1–5', pol: '向き厳守（タブ＝Pin 3 GND）', conn: 'Pin 1:+IN / 2:−IN / 3:GND / 4:OUT / 5:+Vs' },
     { id: 'R1', part: 'R1', val: '22 kΩ', kind: '抵抗（無極性）', mark: '赤-赤-橙（4本帯）/ 赤-赤-黒-赤（5本帯）', pol: '無極性', conn: '+Vs ライン ↔ 中点 VBIAS' },
