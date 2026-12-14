@@ -25,11 +25,11 @@
   };
 
   const LANGS = ['en', 'bi', 'ja'];
-  const MODES = ['learn', 'quiz', 'flash', 'sketch', 'drill', 'list'];
+  const MODES = ['circuit', 'learn', 'quiz', 'flash', 'sketch', 'drill', 'list'];
   const savedLang = store.get('ece_nb_lang', 'bi');
 
   const state = {
-    mode: 'learn',
+    mode: 'circuit',
     lang: LANGS.includes(savedLang) ? savedLang : 'bi',
     deck: QUESTIONS.slice(),
     idx: 0,
@@ -379,6 +379,8 @@
         state.returnTo = { mode: state.mode, idx: state.idx, label: `さっきの問題（${q ? q.code : 'Q'}）に戻る` };
       } else if (state.mode === 'drill') {
         state.returnTo = { mode: 'drill', idx: 0, label: 'さっきの計算ドリルに戻る' };
+      } else if (state.mode === 'circuit') {
+        state.returnTo = { mode: 'circuit', idx: 0, label: '回路図に戻る' };
       }
     }
     setMode('learn');
@@ -1153,9 +1155,279 @@
     $('#drillScore').textContent = `Score ${drill.right} / ${drill.total}`;
   }
 
+  /* ==========================================================
+     Interactive Fig. 3 schematic (data: assets/circuit.js)
+     ========================================================== */
+  const CIRC = window.CIRCUIT || null;
+  const circ = { built: false, mode: 'explore', tour: 0, point: null, revealed: false, lastPoint: '' };
+
+  // Component glyphs: every part is one tappable <g> carrying its block colour.
+  function cpGroup(id, inner, hit, label) {
+    const p = CIRC.parts[id], b = CIRC.blocks[p.block];
+    const [hx, hy, hw, hh] = hit;
+    return `<g class="cp" data-part="${id}" style="--bc:${b.color};--bf:${b.fill}" tabindex="0" role="button" aria-label="${esc(id + ' ' + p.value + ' · ' + p.en)}">` +
+      `<rect class="hit" x="${hx}" y="${hy}" width="${hw}" height="${hh}" rx="10"/>${inner}${label}</g>`;
+  }
+  const cLbl = (x, y, a, b, anchor = 'start') =>
+    `<g class="lbl">${txt(x, y, a, C.ink, 21, anchor, 700)}${b ? txt(x, y + 19, b, C.soft, 17, anchor, 600) : ''}</g>` +
+    `<text class="qmark" x="${x}" y="${y + 8}" text-anchor="${anchor}">?</text>`;
+  const resV = (x, y1, y2) => `<rect class="ink" x="${x - 11}" y="${y1}" width="22" height="${y2 - y1}" rx="3" fill="#fffdf7"/>`;
+  const resH = (x1, x2, y) => `<rect class="ink" x="${x1}" y="${y - 11}" width="${x2 - x1}" height="22" rx="3" fill="#fffdf7"/>`;
+  // Capacitor across a vertical wire (plates horizontal). pol: curved lower plate + '+' on top.
+  const capV = (x, y, pol) =>
+    `<path class="ink" d="M${x - 18} ${y - 5} H${x + 18}"/>` +
+    (pol ? `<path class="ink" d="M${x - 18} ${y + 9} Q${x} ${y + 2} ${x + 18} ${y + 9}"/><text class="pol" x="${x - 26}" y="${y - 8}">+</text>`
+      : `<path class="ink" d="M${x - 18} ${y + 5} H${x + 18}"/>`);
+  // Capacitor across a horizontal wire (plates vertical). pol: '+' on the left plate.
+  const capH = (x, y, pol) =>
+    `<path class="ink" d="M${x - 5} ${y - 18} V${y + 18}"/><path class="ink" d="M${x + 5} ${y - 18} V${y + 18}"/>` +
+    (pol ? `<text class="pol" x="${x - 20}" y="${y + 34}">+</text>` : '');
+  const gnd = (x, y) => `<path class="wire" d="M${x - 14} ${y} H${x + 14} M${x - 9} ${y + 6} H${x + 9} M${x - 4} ${y + 12} H${x + 4}"/>`;
+  const wire = d => `<path class="wire" d="${d}"/>`;
+  const jn = (x, y) => `<circle cx="${x}" cy="${y}" r="4.5" fill="${C.ink}"/>`;
+
+  // Where tour tags sit: [box x, box y, node x, node y]
+  const NODE = {
+    vs: [818, 84, 860, 60], in: [24, 112, 62, 180], bias: [40, 520, 200, 360], pin1: [300, 106, 320, 180],
+    pin2: [236, 322, 400, 262], pin4: [586, 166, 640, 220], spk: [800, 318, 877, 240]
+  };
+
+  function drawSchematic() {
+    const B = CIRC.blocks;
+    const blk = (id, d) => `<path class="blk" data-block="${id}" d="${d}" fill="${B[id].fill}" stroke="${B[id].color}"/>`;
+    let s = '';
+    // colour blocks (as in the official summary)
+    s += blk('power', 'M585 28 H950 V150 H585 Z');
+    s += blk('bias', 'M38 212 H275 V505 H38 Z');
+    s += blk('input', 'M40 148 H352 V312 H292 V202 H40 Z');
+    s += blk('amp', 'M405 112 H582 V302 H405 Z');
+    s += blk('feedback', 'M368 340 H668 V548 H368 Z');
+    s += blk('hf', 'M680 240 H798 V392 H680 Z');
+    s += blk('output', 'M805 172 H965 V300 H805 Z');
+
+    // wires
+    s += `<circle cx="60" cy="180" r="6" fill="#fffdf7" stroke="${C.ink}" stroke-width="2.4"/>` + txt(44, 165, 'IN', C.blue, 20, 'start', 700);
+    s += wire('M66 180 H145 M155 180 H430') + jn(320, 180);
+    s += wire('M320 180 V232 M320 292 V360 H110 V390 M110 404 V470') + jn(200, 360) + gnd(110, 470);
+    s += wire('M200 228 V252 M200 312 V382 M200 442 V470') + gnd(200, 470);
+    s += wire('M188 228 H212') + txt(200, 220, '+Vs', C.purple, 16, 'middle', 700);
+    s += wire('M430 260 H400 V410 M400 424 V444 M400 504 V525') + jn(400, 380) + gnd(400, 525);
+    s += wire('M400 380 H488 M578 380 H640 V220') + jn(640, 220);
+    s += wire('M570 220 H825 M835 220 H868') + jn(710, 220);
+    s += wire('M710 220 V250 M710 306 V330 M710 344 V368') + gnd(710, 368);
+    s += wire('M500 175 V60 H840 M610 60 V95 M610 109 V126 M740 60 V95 M740 105 V126') + jn(610, 60) + jn(740, 60) + gnd(610, 126) + gnd(740, 126);
+    s += txt(846, 66, '+Vs', C.red, 20, 'start', 700);
+    s += wire('M500 265 V288') + gnd(500, 288);
+    s += wire('M876 240 V272') + gnd(876, 272);
+
+    // parts
+    s += cpGroup('C1', capH(150, 180, true), [124, 154, 52, 54], cLbl(150, 140, 'C1', '', 'middle') + txt(176, 140, '2.2µF', C.soft, 15, 'start', 600));
+    s += cpGroup('R3', resV(320, 232, 292), [298, 226, 46, 74], cLbl(336, 258, 'R3', '22kΩ'));
+    s += cpGroup('R1', resV(200, 252, 312), [178, 246, 46, 74], cLbl(218, 278, 'R1', '22kΩ'));
+    s += cpGroup('R2', resV(200, 382, 442), [178, 376, 46, 74], cLbl(218, 408, 'R2', '22kΩ'));
+    s += cpGroup('C2', capV(110, 397, true), [84, 372, 52, 50], cLbl(98, 440, 'C2', '100µF', 'end'));
+    s += cpGroup('U1',
+      `<path class="ink" d="M430 130 L430 310 L570 220 Z" fill="#fffdf7"/>` +
+      txt(442, 187, '+', C.ink, 22, 'start', 700) + txt(443, 267, '−', C.ink, 22, 'start', 700) +
+      txt(418, 172, '1', C.soft, 19, 'end', 700) + txt(418, 252, '2', C.soft, 19, 'end', 700) +
+      txt(510, 122, '5', C.soft, 19, 'start', 700) + txt(510, 286, '3', C.soft, 19, 'start', 700) + txt(580, 210, '4', C.soft, 19, 'start', 700),
+      [420, 122, 160, 196], cLbl(492, 228, 'TDA2050', '', 'middle'));
+    s += cpGroup('R5', resH(488, 578, 380), [482, 356, 102, 48], cLbl(533, 364, 'R5 22kΩ', '', 'middle'));
+    s += cpGroup('C4', capV(400, 415, true), [374, 392, 52, 44], cLbl(426, 414, 'C4', '22µF'));
+    s += cpGroup('R4', resV(400, 444, 504), [378, 438, 46, 74], cLbl(418, 472, 'R4', '680Ω'));
+    s += cpGroup('C3', capV(610, 100, true), [584, 78, 52, 44], cLbl(634, 98, 'C3', '1000µF'));
+    s += cpGroup('C5', capV(740, 100, false), [714, 78, 52, 44], cLbl(764, 98, 'C5', '100nF'));
+    s += cpGroup('R6', resV(710, 250, 306), [688, 244, 46, 68], cLbl(728, 272, 'R6', '2.2Ω'));
+    s += cpGroup('C6', capV(710, 337, false), [684, 314, 52, 44], cLbl(736, 336, 'C6', '0.47µF'));
+    s += cpGroup('C7', capH(830, 220, true), [806, 194, 50, 54], cLbl(830, 186, 'C7 1000µF', '', 'middle'));
+    s += cpGroup('RL',
+      `<rect class="ink" x="868" y="202" width="16" height="38" rx="2" fill="#fffdf7"/><path class="ink" d="M884 206 L912 182 V260 L884 236 Z" fill="#fffdf7"/>`,
+      [862, 176, 58, 90], cLbl(920, 212, 'RL', '8Ω'));
+
+    s += `<g id="circTags"></g>`;
+    return `<svg viewBox="0 0 975 560" class="circ-svg" id="circSvgEl" role="group" aria-label="TDA2050 single-supply amplifier, Fig. 3">${s}</svg>`;
+  }
+
+  function circHighlight(parts = [], blocks = []) {
+    const svg = $('#circSvgEl');
+    const ps = new Set(parts);
+    blocks.forEach(b => CIRC.blocks[b].parts.forEach(p => ps.add(p)));
+    svg.classList.toggle('has-sel', ps.size > 0 || blocks.length > 0);
+    $$('.cp', svg).forEach(g => g.classList.toggle('on', ps.has(g.dataset.part)));
+    $$('.blk', svg).forEach(r => r.classList.toggle('on', blocks.includes(r.dataset.block)));
+    $$('#circLegend .chip').forEach(c => c.classList.toggle('on', blocks.includes(c.dataset.block)));
+  }
+
+  function circTags(tags = []) {
+    $('#circTags').innerHTML = tags.map(([node, label]) => {
+      const [x, y, px, py] = NODE[node];
+      const w = label.length * 8.6 + 22;
+      return line(px, py, x + w / 2, y + 15, C.red, 1.6, '4 4') + `<circle cx="${px}" cy="${py}" r="6" fill="${C.red}"/>` +
+        `<rect x="${x}" y="${y}" width="${n1(w)}" height="30" rx="6" fill="#fff5b8" stroke="${C.red}" stroke-width="1.6"/>` +
+        txt(x + 11, y + 21, label, C.red, 16, 'start', 700);
+    }).join('');
+  }
+
+  const blockChip = id => {
+    const b = CIRC.blocks[id];
+    return `<button type="button" class="chip circ-chip" data-block="${id}" style="--bc:${b.color};--bf:${b.fill}">● ${esc(b.ja)}</button>`;
+  };
+  const partChip = id => {
+    const b = CIRC.blocks[CIRC.parts[id].block];
+    return `<button type="button" class="chip circ-chip" data-part="${id}" style="--bc:${b.color};--bf:${b.fill}">${fmt(id)} <small>${esc(CIRC.parts[id].value)}</small></button>`;
+  };
+  const studyBtn = step => `<button type="button" class="help-chip help-study" data-study="${step}">📖 わからない！Step ${step} で復習</button>`;
+  const enAns = s => `<p class="circ-en"><span class="circ-en-tag">✍ Test answer (EN)</span>${fmt(s)}</p>`;
+
+  function panelFill(html, texSrc) {
+    const panel = $('#circPanel');
+    panel.innerHTML = html;
+    if (texSrc) panel.querySelector('.circ-tex').appendChild(tex(texSrc));
+    panel.style.setProperty('--bc', panel.dataset.bc || C.ink);
+  }
+
+  function showPart(id) {
+    const p = CIRC.parts[id], b = CIRC.blocks[p.block];
+    circHighlight([id], []);
+    circTags([]);
+    $('#circPanel').dataset.bc = b.color;
+    panelFill(
+      `<div class="circ-top"><span class="circ-badge" style="--bc:${b.color};--bf:${b.fill}">${fmt(id)} · ${esc(p.value)}</span>` +
+      `<button type="button" class="chip circ-chip" data-block="${p.block}" style="--bc:${b.color};--bf:${b.fill}">● ${esc(b.ja)} を見る</button></div>` +
+      `<h3 class="circ-title">${fmt(p.en)}</h3><p class="circ-sub jp">${esc(p.ja)} <small>（${esc(p.kind)}）</small></p>` +
+      `<p class="circ-role jp">${p.role}</p>` + enAns(p.answer) +
+      (p.tex ? `<div class="formula circ-tex"></div>` : '') +
+      (p.whatif && p.whatif.length ? `<div class="circ-whatif jp"><b>🤔 もし〜なら？（テストで聞かれる形）</b>` +
+        p.whatif.map(([q, a]) => `<details><summary>${fmt(q)}</summary><p>${a}</p></details>`).join('') + `</div>` : '') +
+      `<div class="help-bar">${studyBtn(b.lesson)}</div>`, p.tex);
+  }
+
+  function showBlock(id) {
+    const b = CIRC.blocks[id];
+    circHighlight([], [id]);
+    circTags([]);
+    $('#circPanel').dataset.bc = b.color;
+    panelFill(
+      `<div class="circ-top"><span class="circ-badge" style="--bc:${b.color};--bf:${b.fill}">● ${esc(b.en)}</span></div>` +
+      `<h3 class="circ-title jp">${esc(b.ja)}</h3>` +
+      `<div class="chips">${b.parts.map(partChip).join('')}</div>` +
+      `<p class="circ-role jp">${b.what}</p>` + enAns(b.answer) +
+      (b.tex ? `<div class="formula circ-tex"></div>` : '') +
+      `<div class="help-bar">${studyBtn(b.lesson)}</div>`, b.tex);
+  }
+
+  function showTour(i) {
+    const T = CIRC.tour;
+    circ.tour = (i + T.length) % T.length;
+    const t = T[circ.tour];
+    circHighlight([], t.blocks);
+    circTags(t.tags);
+    $('#circPanel').dataset.bc = CIRC.blocks[t.blocks[0]].color;
+    panelFill(
+      `<div class="circ-top"><span class="circ-badge">信号の旅 ${circ.tour + 1} / ${T.length} · Vs = 20 V, IN = 3.3 V + 0.2 sin(2π·1000t)</span></div>` +
+      `<h3 class="circ-title jp">${esc(t.title)}</h3>` +
+      `<p class="circ-role jp">${esc(t.ja)}</p>` + enAns(t.en) +
+      `<div class="chips">${t.blocks.map(blockChip).join('')}</div>` +
+      `<div class="nav"><button type="button" class="btn" data-tour="-1">← 前へ</button><button type="button" class="btn btn-primary" data-tour="1">次へ →</button></div>`);
+  }
+
+  function showPoint(reveal) {
+    const ids = Object.keys(CIRC.parts);
+    if (!reveal) {
+      let id;
+      do { id = ids[Math.floor(Math.random() * ids.length)]; } while (id === circ.lastPoint && ids.length > 1);
+      circ.point = circ.lastPoint = id;
+    }
+    circ.revealed = reveal;
+    const svg = $('#circSvgEl');
+    svg.classList.toggle('quiz', !reveal);
+    if (reveal) { showPart(circ.point); }
+    else {
+      circHighlight([circ.point], []);
+      circTags([]);
+      $('#circPanel').dataset.bc = C.red;
+      panelFill(`<div class="circ-top"><span class="circ-badge">🎯 指さしクイズ</span></div>` +
+        `<h3 class="circ-title">What is the highlighted part, and what does it do?</h3>` +
+        `<p class="circ-role jp">赤く光っている「?」の部品は何？ 名前・どのブロックか・役割を、紙か声で英語 1〜2 文で言ってから答えを見よう。</p>`);
+    }
+    $('#circPanel').insertAdjacentHTML('beforeend',
+      `<div class="nav">${reveal ? '' : '<button type="button" class="btn btn-primary" data-point="reveal">答えを見る</button>'}` +
+      `<button type="button" class="btn" data-point="next">次の部品 →</button></div>`);
+  }
+
+  function setCircMode(m) {
+    circ.mode = m;
+    $$('#circSeg button').forEach(b => b.classList.toggle('on', b.dataset.cmode === m));
+    $('#circSvgEl').classList.remove('quiz');
+    if (m === 'tour') showTour(circ.tour);
+    else if (m === 'point') showPoint(false);
+    else {
+      circHighlight([], []);
+      circTags([]);
+      $('#circPanel').dataset.bc = C.ink;
+      panelFill(`<h3 class="circ-title jp">👆 回路図の部品か、色のついたブロックをタップ</h3>` +
+        `<p class="circ-role jp">部品をタップ → その部品の名前・役割・テストで書ける英文・「もし壊れたら？」。色の付いた背景（またはすぐ上の丸ボタン）をタップ → ブロック全体の説明。迷ったら「🎵 信号の旅」で左から右へ順番に見よう。</p>`);
+    }
+  }
+
+  function renderCircuit() {
+    if (!CIRC) return;
+    if (circ.built) return;
+    circ.built = true;
+    $('#circLegend').innerHTML = Object.keys(CIRC.blocks).map(blockChip).join('');
+    $('#circSvg').innerHTML = drawSchematic();
+    $('#circQA').innerHTML = CIRC.qa.map((q, i) =>
+      `<details class="entry circ-qa" data-qa="${i}"><summary><span class="num">${esc(q.ex)}</span>` +
+      `<span><span class="entry-q">${fmt(q.q)}</span><br><span class="entry-q jp">${esc(q.ja)}</span></span></summary>` +
+      `<div class="entry-body"><div class="chips">${q.parts.map(partChip).join('')}</div>` + enAns(q.answer) +
+      (q.note ? `<p class="circ-role jp">💡 ${q.note}</p>` : '') +
+      `<div class="help-bar"><button type="button" class="help-chip" data-qa-show="${i}">📍 回路図で場所を光らせる</button>${studyBtn(q.lesson)}</div></div></details>`).join('');
+
+    const view = $('#view-circuit');
+    const pick = el => {
+      if (circ.mode === 'point' && !el.closest('#circPanel, #circQA')) return; // quiz: no peeking via taps
+      const qa = el.closest('[data-qa-show]');
+      if (qa) {
+        const q = CIRC.qa[qa.dataset.qaShow];
+        if (circ.mode !== 'explore') setCircMode('explore');
+        circHighlight(q.parts, []);
+        circTags([]);
+        $('#circPanel').dataset.bc = C.red;
+        panelFill(`<div class="circ-top"><span class="circ-badge">✍ ${esc(q.ex)}</span></div>` +
+          `<h3 class="circ-title">${fmt(q.q)}</h3><p class="circ-sub jp">${esc(q.ja)}</p>` +
+          `<div class="chips">${q.parts.map(partChip).join('')}</div>` + enAns(q.answer) +
+          (q.note ? `<p class="circ-role jp">💡 ${q.note}</p>` : '') + `<div class="help-bar">${studyBtn(q.lesson)}</div>`);
+        $('#circSvg').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return true;
+      }
+      const part = el.closest('[data-part]'), blk = el.closest('[data-block]');
+      if (part) { if (circ.mode !== 'explore') setCircMode('explore'); showPart(part.dataset.part); return true; }
+      if (blk) { if (circ.mode !== 'explore') setCircMode('explore'); showBlock(blk.dataset.block); return true; }
+      return false;
+    };
+    view.addEventListener('click', e => {
+      const t = e.target;
+      const study = t.closest('[data-study]');
+      if (study) { jumpToLesson(Number(study.dataset.study), true); return; }
+      const tour = t.closest('[data-tour]');
+      if (tour) { showTour(circ.tour + Number(tour.dataset.tour)); return; }
+      const pt = t.closest('[data-point]');
+      if (pt) { showPoint(pt.dataset.point === 'reveal'); return; }
+      const seg = t.closest('[data-cmode]');
+      if (seg) { setCircMode(seg.dataset.cmode); return; }
+      if (t.closest('summary')) return;
+      // phones: the panel sits below the schematic, so bring it into view after a tap
+      if (pick(t) && !t.closest('#circPanel, #circQA') && innerWidth < 900) $('#circPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    view.addEventListener('keydown', e => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.cp')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+    });
+    setCircMode('explore');
+  }
+
   /* ---------- mode switching ---------- */
   function setMode(mode) {
-    if (!MODES.includes(mode)) mode = 'learn';
+    if (!MODES.includes(mode)) mode = 'circuit';
     state.mode = mode;
     $$('.tab').forEach(t => {
       const on = t.dataset.mode === mode;
@@ -1164,13 +1436,15 @@
     });
     const quizLike = mode === 'quiz' || mode === 'flash';
     $('#toolbar').hidden = !(quizLike || mode === 'list');
+    $('#view-circuit').hidden = mode !== 'circuit';
     $('#view-learn').hidden = mode !== 'learn';
     $('#view-quiz').hidden = !quizLike;
     $('#view-sketch').hidden = mode !== 'sketch';
     $('#view-drill').hidden = mode !== 'drill';
     $('#view-list').hidden = mode !== 'list';
 
-    if (mode === 'learn') renderLessons();
+    if (mode === 'circuit') renderCircuit();
+    else if (mode === 'learn') renderLessons();
     else if (quizLike) renderQuiz();
     else if (mode === 'list') renderList();
     else if (mode === 'sketch') renderSketches();
@@ -1252,9 +1526,9 @@
     $('#btnPractice').addEventListener('click', togglePractice);
 
     document.addEventListener('keydown', onKey);
-    window.addEventListener('hashchange', () => setMode(location.hash.slice(1) || 'learn'));
+    window.addEventListener('hashchange', () => setMode(location.hash.slice(1) || 'circuit'));
     updateLangButtons();
-    setMode(location.hash.slice(1) || 'learn');
+    setMode(location.hash.slice(1) || 'circuit');
   }
 
   window.eceNotebook = { state, choose, reveal, setMode, setLang, jumpToLesson };

@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="assets/vendor/katex/katex.min.css" />
   <link rel="stylesheet" href="assets/notebook.css" />
   <script defer src="assets/vendor/katex/katex.min.js"></script>
+  <script defer src="assets/circuit.js"></script>
   <script defer src="assets/lessons.js"></script>
   <script defer src="assets/questions.js"></script>
   <script defer src="assets/app.js"></script>
@@ -47,7 +48,7 @@
       <svg class="scribble" viewBox="0 0 300 16" aria-hidden="true">
         <path d="M3 10 C 55 3, 110 15, 165 8 S 255 4, 297 9" fill="none" stroke="#d2554d" stroke-width="2.6" stroke-linecap="round" filter="url(#pencil)" />
       </svg>
-      <p class="subtitle jp">知識ゼロから本番レベルまで：Step 0–6 入門ノート · 60問（★基礎→★★★本番）· スケッチ · 計算ドリル</p>
+      <p class="subtitle jp">回路図タップ解説 · 知識ゼロから本番レベルまで：Step 0–6 入門ノート · 60問（★基礎→★★★本番）· スケッチ · 計算ドリル</p>
       <aside class="sticky-mini jp">
         <strong>Mon 12/14 ✿ Test!</strong>
         迷ったら「📖 復習する」でいつでも基礎に戻れるよ。関数電卓（log・10<sup>x</sup>）を忘れずに！
@@ -55,6 +56,7 @@
     </header>
 
     <nav class="tabs" aria-label="Study modes">
+      <a href="#circuit" class="tab" data-mode="circuit" style="--c:#fde3d3">🔌 回路図で理解</a>
       <a href="#learn" class="tab" data-mode="learn" style="--c:#d3efcd">📖 ゼロから学ぶ</a>
       <a href="#quiz" class="tab" data-mode="quiz" style="--c:#fff0a0">✎ 4-Choice</a>
       <a href="#flash" class="tab" data-mode="flash" style="--c:#ffd9d5">🗂 Flashcards</a>
@@ -72,8 +74,26 @@
       <div class="chips" id="sheetNums"></div>
     </details>
 
+    <!-- Interactive Fig. 3 schematic: the main study view -->
+    <section id="view-circuit" class="view">
+      <p class="intro-note jp">テストの中心は「この回路図のどこが、何のためにあるか」を説明すること。公式まとめと同じ 7 色のブロックで色分けしてあります。<b>部品やブロックをタップ</b>すると、役割・英語の模範解答・「もし壊れたら？」が下に出ます。</p>
+      <div class="toolbar">
+        <div class="seg" id="circSeg" role="group" aria-label="Schematic mode">
+          <button type="button" data-cmode="explore" class="on">🔍 タップ解説</button>
+          <button type="button" data-cmode="tour">🎵 信号の旅</button>
+          <button type="button" data-cmode="point">🎯 指さしQ</button>
+        </div>
+      </div>
+      <div class="chips circ-legend" id="circLegend"></div>
+      <div class="circ-wrap card"><div id="circSvg"></div><p class="circ-credit">Redrawn from Fig. 3 “Single Supply Typical Application Circuit” · 横にスクロールできます</p></div>
+      <article class="card circ-panel" id="circPanel" aria-live="polite"></article>
+      <h2 class="circ-h jp">✍ 回路図で答える説明問題（Ex 1・2・3・7・8 ほか）</h2>
+      <p class="intro-note jp">開くと答えと、関係する部品のボタンが出ます。「📍 回路図で場所を光らせる」で上の図の該当部品が光ります。</p>
+      <div id="circQA"></div>
+    </section>
+
     <!-- Beginner lessons: Step 0 to Step 6 -->
-    <section id="view-learn" class="view">
+    <section id="view-learn" class="view" hidden>
       <div class="learn-banner jp">
         <div class="learn-banner-text">
           <strong>🔰 電気回路がわからなくても大丈夫！</strong>
