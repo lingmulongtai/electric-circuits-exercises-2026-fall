@@ -1432,10 +1432,312 @@
   const lab = {
     built: false,
     sub: store.get('ece_nb_lab_sub', 'build'),
+    bbStep: 'all',
+    bbSel: null,
     checks: new Set(store.get('ece_nb_lab_checks', [])),
     log: store.get('ece_nb_lab_log', {})
   };
   if (!['build', 'report', 'log'].includes(lab.sub)) lab.sub = 'build';
+
+  function drawBreadboardSvg() {
+    const W = 980, H = 515;
+    const cols = 29;
+    const x0 = 96, dx = 29;
+    const cx = c => x0 + (c - 1) * dx;
+
+    // Y positions for rows
+    const Y = {
+      tp: 56,  // Top +Vs (Red)
+      tg: 80,  // Top GND (Blue)
+      a: 124, b: 148, c: 172, d: 196, e: 220,
+      f: 276, g: 300, h: 324, i: 348, j: 372,
+      bg: 416, // Bottom GND (Blue)
+      br: 440  // Bottom Red (Unused)
+    };
+
+    let s = '';
+    // Outer breadboard body
+    s += `<rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="14" fill="#fbf9f3" stroke="${C.ink}" stroke-width="2.2"/>`;
+    // Top power rail box
+    s += `<rect x="74" y="40" width="${cols * dx + 14}" height="56" rx="8" fill="#ffffff" stroke="#d5dce6" stroke-width="1.3"/>`;
+    s += `<line x1="82" y1="${Y.tp - 11}" x2="${cx(cols) + 12}" y2="${Y.tp - 11}" stroke="#e2554d" stroke-width="2.6" stroke-linecap="round"/>`;
+    s += `<line x1="82" y1="${Y.tg + 11}" x2="${cx(cols) + 12}" y2="${Y.tg + 11}" stroke="#3d7fc4" stroke-width="2.6" stroke-linecap="round"/>`;
+    // Bottom power rail box
+    s += `<rect x="74" y="400" width="${cols * dx + 14}" height="56" rx="8" fill="#ffffff" stroke="#d5dce6" stroke-width="1.3"/>`;
+    s += `<line x1="82" y1="${Y.bg - 11}" x2="${cx(cols) + 12}" y2="${Y.bg - 11}" stroke="#3d7fc4" stroke-width="2.6" stroke-linecap="round"/>`;
+    s += `<line x1="82" y1="${Y.br + 11}" x2="${cx(cols) + 12}" y2="${Y.br + 11}" stroke="#d8dde6" stroke-width="2" stroke-dasharray="6 6"/>`;
+    // Center trench (gutter)
+    s += `<rect x="74" y="236" width="${cols * dx + 14}" height="24" rx="4" fill="#ebe5d8" stroke="#d5cec0" stroke-width="1.2"/>`;
+    s += jtxt(x0 + 13.5 * dx, 252, '◀ 中央の溝（a–e と f–j は絶縁） ▶', '#8a8275', 11, 'middle', 600);
+
+    // Row labels on the left
+    s += txt(66, Y.tp + 5, '+Vs', '#d2554d', 15, 'end', 700);
+    s += txt(66, Y.tg + 5, 'GND', '#3d6fb4', 14, 'end', 700);
+    ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].forEach(r => {
+      s += txt(66, Y[r] + 5, r, C.soft, 14, 'end', 700);
+    });
+    s += txt(66, Y.bg + 5, 'GND', '#3d6fb4', 14, 'end', 700);
+    s += jtxt(66, Y.br + 4, '未使用', '#9aa3b2', 10, 'end', 600);
+
+    // Highlight active vertical 5-hole strips so internal connections are unmistakable
+    const strips = [
+      { col: 7,  half: 'top', color: '#7b5fc4', tag: 'VBIAS' },
+      { col: 10, half: 'top', color: '#3d7fc4', tag: 'IN' },
+      { col: 13, half: 'top', color: '#3d7fc4', tag: 'Pin1' },
+      { col: 15, half: 'top', color: '#6b7488', tag: 'Pin3' },
+      { col: 17, half: 'top', color: '#e07a3f', tag: 'Pin5' },
+      { col: 11, half: 'bot', color: '#3f8f5f', tag: 'C4-R4' },
+      { col: 14, half: 'bot', color: '#3f8f5f', tag: 'Pin2' },
+      { col: 16, half: 'bot', color: '#d2554d', tag: 'Pin4' },
+      { col: 20, half: 'bot', color: '#2f8f9d', tag: 'R6-C6' },
+      { col: 22, half: 'bot', color: '#e3963e', tag: 'OUT' },
+      { col: 25, half: 'bot', color: '#d2554d', tag: 'VOUT' }
+    ];
+    strips.forEach(st => {
+      const x = cx(st.col) - 10;
+      const y = st.half === 'top' ? Y.a - 10 : Y.f - 10;
+      s += `<rect x="${x}" y="${y}" width="20" height="116" rx="8" fill="${st.color}" opacity="0.14"/>`;
+      s += txt(cx(st.col), st.half === 'top' ? Y.a - 14 : Y.j + 21, st.tag, st.color, 11, 'middle', 700);
+    });
+
+    // Column numbers & breadboard holes
+    for (let c = 1; c <= cols; c++) {
+      const x = cx(c);
+      const major = c === 1 || c % 5 === 0;
+      s += txt(x, 34, String(c), major ? C.ink : '#9ba4b4', major ? 13 : 11, 'middle', major ? 700 : 500);
+      s += txt(x, 474, String(c), major ? C.ink : '#9ba4b4', major ? 13 : 11, 'middle', major ? 700 : 500);
+      // Power holes (grouped in 5s visually, all usable on 1..29)
+      ['tp', 'tg', 'bg', 'br'].forEach(r => {
+        s += `<circle cx="${x}" cy="${Y[r]}" r="3.4" fill="#d9dfe8" stroke="#9aa4b4" stroke-width="0.9"/>`;
+      });
+      ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].forEach(r => {
+        s += `<rect x="${x - 3.4}" y="${Y[r] - 3.4}" width="6.8" height="6.8" rx="1.6" fill="#d9dfe8" stroke="#9aa4b4" stroke-width="0.9"/>`;
+      });
+    }
+
+    // External connection tags (always visible)
+    // DC Power in (left)
+    s += `<rect x="18" y="${Y.tp - 11}" width="50" height="20" rx="5" fill="#ffd9d5" stroke="#d2554d" stroke-width="1.4"/>`;
+    s += txt(43, Y.tp + 4, '+15V', '#a33a33', 13, 'middle', 700);
+    s += `<rect x="18" y="${Y.tg - 10}" width="50" height="20" rx="5" fill="#d9e9fb" stroke="#3d6fb4" stroke-width="1.4"/>`;
+    s += txt(43, Y.tg + 4, '0V', '#265187', 13, 'middle', 700);
+    // Input signal & CH1 probe tag at 10a
+    s += `<line x1="${cx(10)}" y1="${Y.a}" x2="${cx(10)}" y2="${Y.a - 24}" stroke="#3d7fc4" stroke-width="2.2" stroke-dasharray="3 2"/>`;
+    s += `<circle cx="${cx(10)}" cy="${Y.a}" r="4.8" fill="#3d7fc4" stroke="#fff" stroke-width="1.3"/>`;
+    s += `<rect x="${cx(10) - 34}" y="${Y.a - 46}" width="68" height="20" rx="6" fill="#dceafa" stroke="#3d7fc4" stroke-width="1.5"/>`;
+    s += txt(cx(10), Y.a - 32, 'IN / CH1', '#265187', 12, 'middle', 700);
+    // Output CH2 probe tag at 25f
+    s += `<circle cx="${cx(25)}" cy="${Y.f}" r="4.8" fill="#d2554d" stroke="#fff" stroke-width="1.3"/>`;
+    s += `<line x1="${cx(25)}" y1="${Y.f}" x2="${cx(26) + 12}" y2="${Y.f - 16}" stroke="#d2554d" stroke-width="1.8" stroke-dasharray="3 2"/>`;
+    s += `<rect x="${cx(26) - 10}" y="${Y.f - 34}" width="72" height="20" rx="6" fill="#fadcd9" stroke="#d2554d" stroke-width="1.5"/>`;
+    s += txt(cx(26) + 26, Y.f - 20, 'CH2 (負荷)', '#a33a33', 11, 'middle', 700);
+    // DMM test point 7e
+    s += `<circle cx="${cx(7)}" cy="${Y.e}" r="5" fill="#fff0a0" stroke="#7b5fc4" stroke-width="1.8"/>`;
+    s += txt(cx(7) - 34, Y.e + 4, '7.5V?', '#7b5fc4', 12, 'middle', 700);
+
+    // Helper: wrap an interactive component group
+    const itemWrap = (id, step, inner) =>
+      `<g class="bb-item" data-bb-id="${id}" data-bb-step="${step}" tabindex="0" role="button" aria-label="${id}">${inner}</g>`;
+    const pinDot = (x, y, fill = '#2e3a55') =>
+      `<circle cx="${n1(x)}" cy="${n1(y)}" r="4.5" fill="${fill}" stroke="#fff" stroke-width="1.2"/>`;
+    const pill = (x, y, text, bg = '#fffdf7', fg = C.ink, bd = C.ink) => {
+      const w = Math.max(28, text.length * 7.8 + 10);
+      return `<rect x="${n1(x - w / 2)}" y="${n1(y - 9)}" width="${n1(w)}" height="18" rx="5" fill="${bg}" stroke="${bd}" stroke-width="1.2"/>` +
+             `<text x="${n1(x)}" y="${n1(y + 4)}" fill="${fg}" font-size="11.5" text-anchor="middle" font-weight="700" class="bb-lbl">${esc(text)}</text>`;
+    };
+
+    // Draw resistor between two holes (x1,y1) -> (x2,y2)
+    const drawRes = (id, step, x1, y1, x2, y2, label, val, bands, lblOffX = 0, lblOffY = 0) => {
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      const ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+      const bw = 28, bh = 11;
+      let g = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#7a8299" stroke-width="2.6" stroke-linecap="round"/>`;
+      g += pinDot(x1, y1, '#5a6378') + pinDot(x2, y2, '#5a6378');
+      g += `<g transform="translate(${n1(mx)},${n1(my)}) rotate(${n1(ang)})">`;
+      g += `<rect x="${-bw / 2}" y="${-bh / 2}" width="${bw}" height="${bh}" rx="4" fill="#f3dcb2" stroke="${C.ink}" stroke-width="1.5"/>`;
+      bands.forEach((bc, bi) => {
+        const bx = -9 + bi * 6;
+        g += `<rect x="${bx}" y="${-bh / 2 + 1}" width="3" height="${bh - 2}" fill="${bc}"/>`;
+      });
+      g += `</g>`;
+      g += pill(mx + lblOffX, my + lblOffY, `${label} ${val}`, '#fffdf7', C.ink, '#9d7c49');
+      return itemWrap(id, step, g);
+    };
+
+    // Draw electrolytic capacitor (polarised: + pin at (xp,yp), - pin at (xm,ym))
+    const drawElCap = (id, step, xp, yp, xm, ym, label, val, bodyCol = '#3b6ea5', r = 13, lblOffX = 0, lblOffY = 0) => {
+      const mx = (xp + xm) / 2, my = (yp + ym) / 2;
+      const ang = Math.atan2(ym - yp, xm - xp) * 180 / Math.PI;
+      let g = `<line x1="${xp}" y1="${yp}" x2="${xm}" y2="${ym}" stroke="#7a8299" stroke-width="2.5"/>`;
+      g += pinDot(xp, yp, '#d2554d') + pinDot(xm, ym, '#3d6fb4');
+      g += `<g transform="translate(${n1(mx)},${n1(my)}) rotate(${n1(ang)})">`;
+      g += `<circle cx="0" cy="0" r="${r}" fill="${bodyCol}" stroke="${C.ink}" stroke-width="1.6"/>`;
+      // White minus stripe on the +x side (towards xm, ym)
+      g += `<path d="M${n1(r * 0.35)} ${n1(-r * 0.92)} A${r} ${r} 0 0 1 ${n1(r * 0.35)} ${n1(r * 0.92)} Z" fill="#eef2f7"/>`;
+      g += `<text x="${n1(-r * 0.38)}" y="4" fill="#fff0a0" font-size="13" text-anchor="middle" font-weight="700">+</text>`;
+      g += `<text x="${n1(r * 0.56)}" y="4" fill="${C.ink}" font-size="13" text-anchor="middle" font-weight="700">−</text>`;
+      g += `</g>`;
+      g += pill(mx + lblOffX, my + lblOffY, `${label} ${val}`, '#fffdf7', bodyCol, bodyCol);
+      return itemWrap(id, step, g);
+    };
+
+    // Draw non-polarised cap
+    const drawNpCap = (id, step, x1, y1, x2, y2, label, val, fillCol, lblOffX = 0, lblOffY = 0) => {
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      let g = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#7a8299" stroke-width="2.5"/>`;
+      g += pinDot(x1, y1, '#5a6378') + pinDot(x2, y2, '#5a6378');
+      g += `<rect x="${n1(mx - 10)}" y="${n1(my - 8)}" width="20" height="16" rx="5" fill="${fillCol}" stroke="${C.ink}" stroke-width="1.5"/>`;
+      g += pill(mx + lblOffX, my + lblOffY, `${label} ${val}`, '#fffdf7', C.ink, C.ink);
+      return itemWrap(id, step, g);
+    };
+
+    // Draw curved jumper wire
+    const drawWire = (id, step, d, x1, y1, x2, y2, col, label, lx, ly) => {
+      let g = `<path d="${d}" fill="none" stroke="${col}" stroke-width="4.2" stroke-linecap="round"/>`;
+      g += `<path d="${d}" fill="none" stroke="#ffffff" stroke-width="1" stroke-opacity="0.35" stroke-linecap="round"/>`;
+      g += pinDot(x1, y1, col) + pinDot(x2, y2, col);
+      if (label) g += pill(lx, ly, label, '#fffdf7', col, col);
+      return itemWrap(id, step, g);
+    };
+
+    // === STEP 1: Power & TDA2050 ===
+    // J_GND1: top blue col 2 <-> bottom blue col 2
+    s += drawWire('J_GND1', 's1',
+      `M${cx(2)} ${Y.tg} C${cx(2) - 22} 180, ${cx(2) - 22} 320, ${cx(2)} ${Y.bg}`,
+      cx(2), Y.tg, cx(2), Y.bg, '#2e3a55', 'GND連結', cx(2) + 28, 250);
+
+    // J_P3: 15a -> top blue col 15
+    s += drawWire('J_P3', 's1',
+      `M${cx(15)} ${Y.a} L${cx(15)} ${Y.tg}`,
+      cx(15), Y.a, cx(15), Y.tg, '#2e3a55', 'Pin3→GND', cx(15) - 34, 102);
+
+    // J_P5: 17a -> top red col 17
+    s += drawWire('J_P5', 's1',
+      `M${cx(17)} ${Y.a} C${cx(17) - 8} 92, ${cx(17) - 8} 72, ${cx(17)} ${Y.tp}`,
+      cx(17), Y.a, cx(17), Y.tp, '#d2554d', 'Pin5→+Vs', cx(17) + 40, 100);
+
+    // C5 (100 nF ceramic): 17b <-> top blue col 18
+    s += drawNpCap('C5', 's1', cx(17), Y.b, cx(18), Y.tg, 'C5', '100nF', '#f7c95c', 48, 22);
+
+    // C3 (1000 uF electrolytic): + top red col 20 <-> - top blue col 20
+    s += drawElCap('C3', 's1', cx(20), Y.tp, cx(20), Y.tg, 'C3', '1000µF', '#d97236', 14, 54, 0);
+
+    // U1: TDA2050 Pentawatt straddling trench (1:13e, 2:14f, 3:15e, 4:16f, 5:17e)
+    {
+      const icL = cx(13) - 10, icW = (cx(17) - cx(13)) + 20;
+      const icMid = cx(15);
+      let g = '';
+      // 5 pins entering holes
+      const icPins = [
+        { p: 1, x: cx(13), y: Y.e, col: '#3d7fc4' },
+        { p: 2, x: cx(14), y: Y.f, col: '#3f8f5f' },
+        { p: 3, x: cx(15), y: Y.e, col: '#2e3a55' },
+        { p: 4, x: cx(16), y: Y.f, col: '#d2554d' },
+        { p: 5, x: cx(17), y: Y.e, col: '#e07a3f' }
+      ];
+      icPins.forEach(pt => {
+        g += `<line x1="${pt.x}" y1="246" x2="${pt.x}" y2="${pt.y}" stroke="${pt.col}" stroke-width="4.5" stroke-linecap="round"/>`;
+        g += pinDot(pt.x, pt.y, pt.col);
+      });
+      // Metal tab (top edge of IC)
+      g += `<rect x="${icL + 10}" y="226" width="${icW - 20}" height="12" rx="2" fill="#cfd6e0" stroke="${C.ink}" stroke-width="1.5"/>`;
+      // Black package body across center trench
+      g += `<rect x="${icL}" y="236" width="${icW}" height="28" rx="4" fill="#3a4357" stroke="${C.ink}" stroke-width="1.8"/>`;
+      g += `<text x="${icMid}" y="254" fill="#fffdf7" font-size="13.5" text-anchor="middle" font-weight="700">TDA2050 (1–5)</text>`;
+      // Tiny pin numbers
+      icPins.forEach(pt => {
+        const ny = pt.p % 2 === 1 ? pt.y - 10 : pt.y + 13;
+        g += `<text x="${pt.x}" y="${ny}" fill="${pt.col}" font-size="11.5" text-anchor="middle" font-weight="700">${pt.p}</text>`;
+      });
+      s += itemWrap('U1', 's1', g);
+    }
+
+    // === STEP 2: Bias network (col 7 = VBIAS) ===
+    // R1 (22k): top red col 7 <-> 7a
+    s += drawRes('R1', 's2', cx(7), Y.tp, cx(7), Y.a, 'R1', '22k', ['#d2554d', '#d2554d', '#e3963e'], -42, -10);
+    // R2 (22k): 7b <-> top blue col 8
+    s += drawRes('R2', 's2', cx(7), Y.b, cx(8), Y.tg, 'R2', '22k', ['#d2554d', '#d2554d', '#e3963e'], 38, 12);
+    // C2 (100uF): + 7c <-> - top blue col 6
+    s += drawElCap('C2', 's2', cx(7), Y.c, cx(6), Y.tg, 'C2', '100µF', '#7b5fc4', 12, -50, 18);
+
+    // === STEP 3: Input & Feedback ===
+    // C1 (2.2uF): - 10c <-> + 13c
+    s += drawElCap('C1', 's3', cx(13), Y.c, cx(10), Y.c, 'C1', '2.2µF', '#3d7fc4', 11, 0, -21);
+    // R3 (22k): 7d <-> 13d
+    s += drawRes('R3', 's3', cx(7), Y.d, cx(13), Y.d, 'R3', '22k', ['#d2554d', '#d2554d', '#e3963e'], 0, 17);
+    // R5 (22k): 14g <-> 16g
+    s += drawRes('R5', 's3', cx(14), Y.g, cx(16), Y.g, 'R5', '22k', ['#d2554d', '#d2554d', '#e3963e'], 0, 18);
+    // C4 (22uF): + 14i <-> - 11i
+    s += drawElCap('C4', 's3', cx(14), Y.i, cx(11), Y.i, 'C4', '22µF', '#3f8f5f', 12, 0, -22);
+    // R4 (680 Ohm): 11j <-> bottom blue col 11
+    s += drawRes('R4', 's3', cx(11), Y.j, cx(11), Y.bg, 'R4', '680Ω', ['#3d6fb4', '#7a8299', '#8b5a2b'], -44, 0);
+
+    // === STEP 4: Output, Zobel & Load ===
+    // R6 (2.2 Ohm): 16i <-> 20i
+    s += drawRes('R6', 's4', cx(16), Y.i, cx(20), Y.i, 'R6', '2.2Ω', ['#d2554d', '#d2554d', '#d4a017'], 0, 18);
+    // C6 (0.47 uF film): 20j <-> bottom blue col 20
+    s += drawNpCap('C6', 's4', cx(20), Y.j, cx(20), Y.bg, 'C6', '0.47µF', '#e07a5f', 44, 0);
+    // J_OUT: 16h -> 22h
+    s += drawWire('J_OUT', 's4',
+      `M${cx(16)} ${Y.h} Q${cx(19)} ${Y.h - 24} ${cx(22)} ${Y.h}`,
+      cx(16), Y.h, cx(22), Y.h, '#e3963e', 'Pin4→C7', cx(19), Y.h - 24);
+    // C7 (1000 uF electrolytic): + 22g <-> - 25g
+    s += drawElCap('C7', 's4', cx(22), Y.g, cx(25), Y.g, 'C7', '1000µF', '#c84b44', 15, 0, -24);
+    // RL (6.8 Ohm power resistor): 25i <-> bottom blue col 27
+    {
+      const x1 = cx(25), y1 = Y.i, x2 = cx(27), y2 = Y.bg;
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      let g = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#7a8299" stroke-width="3"/>`;
+      g += pinDot(x1, y1, '#d2554d') + pinDot(x2, y2, '#3d6fb4');
+      g += `<rect x="${n1(mx - 22)}" y="${n1(my - 13)}" width="44" height="26" rx="4" fill="#ffffff" stroke="#2e3a55" stroke-width="2"/>`;
+      g += `<text x="${n1(mx)}" y="${n1(my + 4)}" fill="#d2554d" font-size="12" text-anchor="middle" font-weight="700">RL 6.8Ω</text>`;
+      g += pill(mx + 22, my - 30, '負荷(浮かせて挿す)', '#fff0ee', '#a33a33', '#d2554d');
+      s += itemWrap('RL', 's4', g);
+    }
+
+    return `<svg id="bbSvgEl" viewBox="0 0 ${W} ${H}" class="bb-svg" role="img" aria-label="TDA2050 Breadboard Layout">${s}</svg>`;
+  }
+
+  function updateBreadboardView() {
+    if (!LAB || !LAB.breadboard) return;
+    const stepId = lab.bbStep;
+    $$('[data-bbstep]').forEach(b => b.classList.toggle('on', b.dataset.bbstep === stepId));
+    const svg = $('#bbSvgEl');
+    if (svg) {
+      svg.classList.toggle('bb-filtered', stepId !== 'all');
+      $$('.bb-item', svg).forEach(el => {
+        const match = stepId === 'all' || el.dataset.bbStep === stepId;
+        el.classList.toggle('bb-on', match);
+        el.classList.toggle('bb-sel', el.dataset.bbId === lab.bbSel);
+      });
+    }
+    const stepObj = LAB.breadboard.steps.find(x => x.id === stepId) || LAB.breadboard.steps[0];
+    const items = stepId === 'all' ? LAB.breadboard.items : LAB.breadboard.items.filter(it => it.step === stepId);
+    const selItem = LAB.breadboard.items.find(it => it.id === lab.bbSel);
+    const panel = $('#bbPanel');
+    if (!panel) return;
+
+    const selHtml = selItem
+      ? `<div class="bb-detail jp">
+          <div class="circ-top">
+            <span class="circ-badge" style="--bc:${selItem.color};--bf:#fffdf7">${esc(selItem.label)} · ${esc(selItem.val)}</span>
+            <span class="chip">穴: <b>${esc(selItem.from)}</b> ↔ <b>${esc(selItem.to)}</b></span>
+            ${CIRC && CIRC.parts[selItem.id] ? `<button type="button" class="lab-mini-btn" data-jump-part="${esc(selItem.id)}">🔌 回路図で役割を見る</button>` : ''}
+          </div>
+          <p class="bb-tip">${fmt(selItem.tip)}</p>
+        </div>`
+      : '';
+
+    const listHtml = items.map(it => `
+      <button type="button" class="bb-chip${it.id === lab.bbSel ? ' on' : ''}" data-bb-pick="${esc(it.id)}" style="--bc:${it.color}">
+        <b>${esc(it.label)}</b> <small>(${esc(it.val)})</small>：${esc(it.from)} ↔ ${esc(it.to)}
+      </button>`).join('');
+
+    panel.innerHTML = `
+      <p class="bb-sum jp"><b>${esc(stepObj.label)}</b>：${fmt(stepObj.summary)}</p>
+      ${selHtml}
+      <div class="bb-chips jp">${listHtml}</div>`;
+  }
 
   function drawPinoutSvg() {
     const W = 700, H = 265;
@@ -1657,7 +1959,20 @@
       <div class="lab-refs">${refsHtml}</div>
 
       <article class="card tape-green lab-card">
-        <div class="circ-top"><span class="circ-badge" style="--bc:#3f8f5f;--bf:#d3efcd">STEP A · IC の向きとピン番号</span></div>
+        <div class="circ-top"><span class="circ-badge" style="--bc:#3f8f5f;--bf:#d3efcd">STEP A · ブレッドボード実体配線図（穴番号そのまま挿すだけ！）</span></div>
+        <h2 class="lab-h jp">ブレッドボード配線マップ（列 1〜29 で完結）</h2>
+        <p class="intro-note jp">${fmt(LAB.breadboard.note)}</p>
+        <div class="toolbar">
+          <div class="seg" id="bbSeg" role="group" aria-label="Breadboard build steps">
+            ${LAB.breadboard.steps.map(st => `<button type="button" data-bbstep="${st.id}"${st.id === 'all' ? ' class="on"' : ''}>${esc(st.label)}</button>`).join('')}
+          </div>
+        </div>
+        <div class="circ-wrap bb-wrap">${drawBreadboardSvg()}<p class="circ-credit">部品をタップすると穴番号と極性の注意が出ます · 横スクロール対応</p></div>
+        <div class="bb-panel" id="bbPanel" aria-live="polite"></div>
+      </article>
+
+      <article class="card lab-card">
+        <div class="circ-top"><span class="circ-badge" style="--bc:#3f8f5f;--bf:#d3efcd">STEP A-2 · IC の向きとピン番号</span></div>
         <h2 class="lab-h jp">TDA2050 ピン配置（正面から左→右で 1・2・3・4・5）</h2>
         <div class="lab-svg-wrap">${drawPinoutSvg()}</div>
         <div class="lab-pins">${pinsHtml}</div>
@@ -1780,6 +2095,14 @@
     view.addEventListener('click', e => {
       const seg = e.target.closest('[data-lmode]');
       if (seg) { setLabSub(seg.dataset.lmode); return; }
+      const bbs = e.target.closest('[data-bbstep]');
+      if (bbs) { lab.bbStep = bbs.dataset.bbstep; lab.bbSel = null; updateBreadboardView(); return; }
+      const bbItem = e.target.closest('[data-bb-id], [data-bb-pick]');
+      if (bbItem) {
+        lab.bbSel = bbItem.dataset.bbId || bbItem.dataset.bbPick;
+        updateBreadboardView();
+        return;
+      }
       const goCirc = e.target.closest('[data-go-circuit]');
       if (goCirc) {
         state.returnTo = { mode: 'lab', label: '組立＆レポートに戻る' };
@@ -1841,6 +2164,7 @@
     });
 
     setLabSub(lab.sub);
+    updateBreadboardView();
     updateLabProgress();
     updateLabCalc();
   }
