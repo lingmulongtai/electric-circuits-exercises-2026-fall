@@ -39,6 +39,11 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html[data-lang="en"] .l-ja,
+html[data-lang="ja"] .l-en,
+html[data-lang="en"] .l-sep,
+html[data-lang="ja"] .l-sep { display: none !important; }
+html[data-lang="ja"] #drillJa { font-size: 1.25rem; font-weight: 600; color: var(--ink); margin-top: 2px; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 
 body {
@@ -133,8 +138,29 @@ sub, sup { line-height: 0; font-size: .72em; }
 }
 .sticky-mini strong { font-family: var(--f-hand); font-size: 1.35rem; display: block; line-height: 1.1; }
 
+/* ---------- Global Language Bar ---------- */
+.lang-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 16px 0 6px;
+}
+.lang-lbl {
+  font-family: var(--f-hand);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+#globalLang button {
+  padding: 2px 12px 1px;
+  font-family: var(--f-jp);
+  font-size: .88rem;
+}
+#globalLang button.on { background: var(--hl-yellow); }
+
 /* ---------- Tabs ---------- */
-.tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 12px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 12px; }
 .tab {
   display: inline-block;
   padding: 3px 16px 1px;
