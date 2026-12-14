@@ -851,6 +851,35 @@ sub, sup { line-height: 0; font-size: .72em; }
 .lab-svg-wrap { margin: 6px 0 12px; max-width: 100%; }
 .lab-svg-wrap .sk-svg { width: 100%; height: auto; display: block; }
 
+/* Interactive breadboard map */
+.bb-wrap { padding: 8px 6px 4px; background: #fff; border: 1.6px dashed var(--faint); border-radius: 12px; }
+.bb-svg { display: block; width: 100%; min-width: 680px; height: auto; }
+.bb-svg .bb-lbl { font-family: var(--f-body); }
+.bb-svg .bb-item { cursor: pointer; outline: none; transition: opacity .18s ease; }
+.bb-svg.bb-filtered .bb-item:not(.bb-on) { opacity: .16; }
+.bb-svg .bb-item:hover { filter: drop-shadow(0 0 4px rgba(61, 111, 180, .6)); }
+.bb-svg .bb-item.bb-sel { filter: drop-shadow(0 0 6px rgba(210, 85, 77, .85)); }
+.bb-panel { margin-top: 10px; padding: 10px 12px; background: #fcfaf4; border: 1.6px dashed var(--faint); border-radius: 10px; }
+.bb-sum { margin: 0 0 8px; font-size: .93rem; }
+.bb-detail { margin: 8px 0 10px; padding: 10px 12px; background: #fffbe6; border: 1.8px solid var(--orange); border-radius: 10px; }
+.bb-tip { margin: 6px 0 0; font-size: .9rem; color: var(--ink); }
+.bb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.bb-chip {
+  padding: 4px 9px;
+  font-family: var(--f-jp);
+  font-size: .82rem;
+  color: var(--ink);
+  background: #fff;
+  border: 1.5px solid var(--bc, var(--ink-soft));
+  border-left: 5px solid var(--bc, var(--ink-soft));
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+.bb-chip:hover, .bb-chip.on { background: var(--hl-yellow); box-shadow: 2px 2px 0 rgba(46, 58, 85, .2); }
+#bbSeg { flex-wrap: wrap; }
+#bbSeg button { font-size: 1.05rem; padding: 3px 11px 1px; }
+
 .lab-pins { display: grid; gap: 8px; }
 .lab-pin-row {
   display: flex;
