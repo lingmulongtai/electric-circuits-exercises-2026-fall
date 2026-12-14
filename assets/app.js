@@ -26,7 +26,8 @@
 
   const LANGS = ['en', 'bi', 'ja'];
   const MODES = ['circuit', 'lab', 'learn', 'quiz', 'flash', 'sketch', 'drill', 'list'];
-  const savedLang = store.get('ece_nb_lang', 'bi');
+  const urlLang = new URLSearchParams(location.search).get('lang');
+  const savedLang = LANGS.includes(urlLang) ? urlLang : store.get('ece_nb_lang', 'bi');
 
   const state = {
     mode: 'circuit',
@@ -46,21 +47,32 @@
   };
 
   const TOPICS = {
-    'Basics': { label: '🔰 基礎', color: 'green' },
-    'Intro': { label: 'Intro · Op-amp & filters', color: 'blue' },
-    'Session 1': { label: 'Session 1 · Speaker & caps', color: 'green' },
-    'Session 2 AC': { label: 'Session 2 · AC analysis', color: 'purple' },
-    'Session 2-3': { label: 'Session 2–3 · Transient & lab', color: 'orange' },
-    'Session 4': { label: 'Session 4 · MATLAB, Vs & BW', color: 'red' },
-    'Official Ex 1-8': { label: '★ Official Ex 1–8', color: 'yellow' }
+    'Basics': { label: '🔰 Basics', ja: '🔰 基礎', color: 'green' },
+    'Intro': { label: 'Intro · Op-amp & filters', ja: 'Intro · オペアンプとフィルタ', color: 'blue' },
+    'Session 1': { label: 'Session 1 · Speaker & caps', ja: 'Session 1 · スピーカーとコンデンサ', color: 'green' },
+    'Session 2 AC': { label: 'Session 2 · AC analysis', ja: 'Session 2 · 交流解析', color: 'purple' },
+    'Session 2-3': { label: 'Session 2–3 · Transient & lab', ja: 'Session 2–3 · 過渡応答と実験', color: 'orange' },
+    'Session 4': { label: 'Session 4 · MATLAB, Vs & BW', ja: 'Session 4 · MATLAB・Vs・帯域幅', color: 'red' },
+    'Official Ex 1-8': { label: '★ Official Ex 1–8', ja: '★ 公式演習 Ex 1–8', color: 'yellow' }
   };
   const LEVELS = {
-    1: { label: '★ やさしい基礎', cls: 'lv-1' },
-    2: { label: '★★ 標準', cls: 'lv-2' },
-    3: { label: '★★★ 本番レベル', cls: 'lv-3' }
+    1: { label: '★ Basics', ja: '★ やさしい基礎', cls: 'lv-1' },
+    2: { label: '★★ Standard', ja: '★★ 標準', cls: 'lv-2' },
+    3: { label: '★★★ Exam', ja: '★★★ 本番レベル', cls: 'lv-3' }
   };
-  const topicOf = q => TOPICS[q.topic] || { label: q.topic, color: 'blue' };
-  const levelOf = q => LEVELS[q.level || 2] || LEVELS[2];
+  const tr = (en, ja, sep = ' · ') => state.lang === 'en' ? en : (state.lang === 'ja' ? ja : `${en}${sep}${ja}`);
+  const bi = (enHtml, jaHtml, sep = ' · ') =>
+    `<span class="l-en">${enHtml}</span><span class="l-sep">${sep}</span><span class="l-ja jp">${jaHtml}</span>`;
+  const biT = (en, ja, sep = ' · ') => bi(esc(en), esc(ja), sep);
+  const biF = (en, ja, sep = ' · ') => bi(fmt(en), fmt(ja), sep);
+  const topicOf = q => {
+    const t = TOPICS[q.topic] || { label: q.topic, ja: q.topic, color: 'blue' };
+    return { label: tr(t.label, t.ja), color: t.color };
+  };
+  const levelOf = q => {
+    const l = LEVELS[q.level || 2] || LEVELS[2];
+    return { label: tr(l.label, l.ja), cls: l.cls };
+  };
   const lessonOf = id => LESSONS.find(l => l.id === id) || LESSONS[0];
 
   /* ---------- text helpers ---------- */
@@ -295,7 +307,7 @@
   /* ---------- Render Step 0–6 Lessons ---------- */
   function updateLearnProgress() {
     const el = $('#learnProgress');
-    if (el) el.textContent = `習得 ${state.doneLessons.size} / ${LESSONS.length}`;
+    if (el) el.textContent = tr(`Mastered ${state.doneLessons.size} / ${LESSONS.length}`, `習得 ${state.doneLessons.size} / ${LESSONS.length}`);
     $$('#stepPills .step-pill').forEach(p => {
       p.classList.toggle('done', state.doneLessons.has(Number(p.dataset.step)));
     });
@@ -322,24 +334,31 @@
       card.id = `lesson-${ls.id}`;
       card.className = `card lesson-card ${ls.tape}`.trim();
       const done = state.doneLessons.has(ls.id);
+      const secEn = (ls.sectionsEn || []).map(sec =>
+        `<h3 class="lesson-sub l-en">${esc(sec.heading)}</h3>` +
+        `<ul class="lesson-list l-en">${sec.points.map(pt => `<li>${pt}</li>`).join('')}</ul>`
+      ).join('');
+      const secJa = (ls.sections || []).map(sec =>
+        `<h3 class="lesson-sub jp l-ja">${esc(sec.heading)}</h3>` +
+        `<ul class="lesson-list jp l-ja">${sec.points.map(pt => `<li>${pt}</li>`).join('')}</ul>`
+      ).join('');
+      const doneLabel = on => on ? bi('✓ Got it!', '✓ 理解した！') : bi('○ Not yet', '○ まだ');
       card.innerHTML =
         `<div class="lesson-head">` +
-          `<span class="topic topic-${ls.color}">${esc(ls.tag)}</span>` +
-          `<button type="button" class="done-btn${done ? ' on' : ''}" data-step="${ls.id}">${done ? '✓ 理解した！' : '○ まだ'}</button>` +
+          `<span class="topic topic-${ls.color}">${biT(ls.tagEn || ls.tag, ls.tag)}</span>` +
+          `<button type="button" class="done-btn${done ? ' on' : ''}" data-step="${ls.id}">${doneLabel(done)}</button>` +
         `</div>` +
-        `<h2 class="lesson-title jp">${fmt(ls.title)}</h2>` +
-        `<p class="lesson-en">${esc(ls.enTitle)}</p>` +
-        `<div class="tldr jp"><strong>💡 ひとことで言うと：</strong>${fmt(ls.tldr)}</div>` +
+        `<h2 class="lesson-title">${biF(ls.enTitle, ls.title, '<br>')}</h2>` +
+        `<div class="tldr"><strong>💡 ${bi('In one sentence:', 'ひとことで言うと：', ' / ')}</strong> ${biF(ls.tldrEn || ls.tldr, ls.tldr, '<br>')}</div>` +
         `<figure class="lesson-fig">${drawLessonDiagram(ls.diagram)}</figure>` +
-        ls.sections.map(sec =>
-          `<h3 class="lesson-sub jp">${esc(sec.heading)}</h3>` +
-          `<ul class="lesson-list jp">${sec.points.map(pt => `<li>${pt}</li>`).join('')}</ul>`
-        ).join('') +
+        secEn + secJa +
         `<div class="formula"></div>` +
-        `<div class="vocab-title">🔤 テストに出る英単語</div>` +
-        `<div class="vocab-grid">${ls.vocab.map(([en, ja]) => `<div class="vocab-item"><b>${esc(en)}</b><span class="jp">${esc(ja)}</span></div>`).join('')}</div>` +
+        `<div class="vocab-title">🔤 ${bi('Key Exam Vocabulary', 'テストに出る英単語')}</div>` +
+        `<div class="vocab-grid">${ls.vocab.map(([en, ja, enDesc]) =>
+          `<div class="vocab-item"><b>${esc(en)}</b><span>${biT(enDesc || en, ja)}</span></div>`
+        ).join('')}</div>` +
         `<div class="lesson-foot">` +
-          `<button type="button" class="btn btn-primary" data-practice-step="${ls.id}">✎ Step ${ls.id} の問題を解く（${qCount}問） →</button>` +
+          `<button type="button" class="btn btn-primary" data-practice-step="${ls.id}">✎ ${bi(`Practice Step ${ls.id} (${qCount} Qs) →`, `Step ${ls.id} の問題を解く（${qCount}問） →`)}</button>` +
         `</div>`;
 
       const fbox = $('.formula', card);
@@ -353,7 +372,7 @@
         store.set('ece_nb_done_lessons', Array.from(state.doneLessons));
         const isOn = state.doneLessons.has(ls.id);
         b.classList.toggle('on', isOn);
-        b.textContent = isOn ? '✓ 理解した！' : '○ まだ';
+        b.innerHTML = doneLabel(isOn);
         updateLearnProgress();
       });
 
@@ -376,11 +395,12 @@
     if (fromQuestion) {
       if (state.mode === 'quiz' || state.mode === 'flash') {
         const q = state.deck[state.idx];
-        state.returnTo = { mode: state.mode, idx: state.idx, label: `さっきの問題（${q ? q.code : 'Q'}）に戻る` };
+        const code = q ? q.code : 'Q';
+        state.returnTo = { mode: state.mode, idx: state.idx, en: `Back to ${code}`, ja: `さっきの問題（${code}）に戻る` };
       } else if (state.mode === 'drill') {
-        state.returnTo = { mode: 'drill', idx: 0, label: 'さっきの計算ドリルに戻る' };
+        state.returnTo = { mode: 'drill', idx: 0, en: 'Back to calc drill', ja: 'さっきの計算ドリルに戻る' };
       } else if (state.mode === 'circuit') {
-        state.returnTo = { mode: 'circuit', idx: 0, label: '回路図に戻る' };
+        state.returnTo = { mode: 'circuit', idx: 0, en: 'Back to schematic', ja: '回路図に戻る' };
       }
     }
     setMode('learn');
@@ -397,7 +417,8 @@
   function updateReturnFab() {
     const fab = $('#returnFab');
     if ((state.mode === 'learn' || state.mode === 'circuit') && state.returnTo && state.returnTo.mode !== state.mode) {
-      fab.textContent = `↩ ${state.returnTo.label}`;
+      const lbl = state.returnTo.en ? tr(state.returnTo.en, state.returnTo.ja) : state.returnTo.label;
+      fab.textContent = `↩ ${lbl}`;
       fab.hidden = false;
     } else {
       fab.hidden = true;
@@ -406,14 +427,14 @@
 
   /* ---------- formula sheet ---------- */
   const SHEET = [
-    ['RC cutoff · 遮断周波数', String.raw`f_c = \frac{1}{2\pi R C}`],
-    ['Reactance · リアクタンス', String.raw`X_C = \frac{1}{2\pi f C}`],
-    ['Non-inverting gain · 非反転利得', String.raw`G = 1 + \frac{R_5}{R_4}`],
-    ['Decibels · デシベル', String.raw`G_{\text{dB}} = 20\log_{10} G \;\Leftrightarrow\; G = 10^{G_{\text{dB}}/20}`],
-    ['Speaker power · 平均電力', String.raw`P = \frac{V_{\text{peak}}^2}{2R_L} = \frac{V_{\text{rms}}^2}{R_L}`],
-    ['Bias point · 動作点', String.raw`V_{\text{BIAS}} = V_S\,\frac{R_2}{R_1 + R_2}`],
-    ['Headroom · 最大振幅', String.raw`V_{\text{out,max}} \approx \frac{V_S}{2} - V_{\text{drop}}`],
-    ['C4 corners · C4 の2つの折れ点', String.raw`f_1 = \frac{1}{2\pi (R_4 + R_5) C_4},\quad f_2 = \frac{1}{2\pi R_4 C_4}`]
+    ['RC cutoff', '遮断周波数', String.raw`f_c = \frac{1}{2\pi R C}`],
+    ['Reactance', 'リアクタンス', String.raw`X_C = \frac{1}{2\pi f C}`],
+    ['Non-inverting gain', '非反転利得', String.raw`G = 1 + \frac{R_5}{R_4}`],
+    ['Decibels', 'デシベル', String.raw`G_{\text{dB}} = 20\log_{10} G \;\Leftrightarrow\; G = 10^{G_{\text{dB}}/20}`],
+    ['Speaker power', '平均電力', String.raw`P = \frac{V_{\text{peak}}^2}{2R_L} = \frac{V_{\text{rms}}^2}{R_L}`],
+    ['Bias point', '動作点', String.raw`V_{\text{BIAS}} = V_S\,\frac{R_2}{R_1 + R_2}`],
+    ['Headroom', '最大振幅', String.raw`V_{\text{out,max}} \approx \frac{V_S}{2} - V_{\text{drop}}`],
+    ['C4 two corners', 'C4 の2つの折れ点', String.raw`f_1 = \frac{1}{2\pi (R_4 + R_5) C_4},\quad f_2 = \frac{1}{2\pi R_4 C_4}`]
   ];
   const VALUES = ['R1 = R2 = R3 = R5 = 22 kΩ', 'R4 = 680 Ω', 'R6 = 2.2 Ω', 'RL = 8 Ω', 'C1 = 2.2 µF', 'C2 = 100 µF',
     'C3 = 1000 µF', 'C4 = 22 µF', 'C5 = 100 nF', 'C6 = 0.47 µF', 'C7 = 1000 µF'];
@@ -422,10 +443,10 @@
 
   function renderSheet() {
     const grid = $('#sheetGrid');
-    SHEET.forEach(([label, src]) => {
+    SHEET.forEach(([en, ja, src]) => {
       const item = document.createElement('div');
       item.className = 'sheet-item';
-      item.innerHTML = `<div class="sheet-label">${esc(label)}</div>`;
+      item.innerHTML = `<div class="sheet-label">${biT(en, ja)}</div>`;
       item.appendChild(tex(src, true));
       grid.appendChild(item);
     });
@@ -433,24 +454,67 @@
     $('#sheetNums').innerHTML = KEYNUMS.map(([k, v]) => `<span class="chip">${fmt(k)}: <b>${esc(v)}</b></span>`).join('');
   }
 
-  /* ---------- quiz / flashcards ---------- */
+  /* ---------- global language & quiz / flashcards ---------- */
+  function updateFilterOptions() {
+    const sel = $('#filterSel');
+    if (!sel) return;
+    const ogMap = {
+      diff: ['By Difficulty', '難易度でえらぶ'],
+      step: ['By Lesson', 'ステップ別に解く'],
+      topic: ['By Topic', '出題範囲でえらぶ']
+    };
+    $$('optgroup', sel).forEach(og => {
+      const pair = ogMap[og.dataset.og];
+      if (pair) og.label = tr(pair[0], pair[1]);
+    });
+    const optMap = {
+      'all': ['All 60 (Basics → Exam)', '全60問（★基礎 → ★★★本番）'],
+      'lv:1': ['★ Lv.1 Easy Basics (21)', '★ Lv.1 やさしい基礎 (21)'],
+      'lv:2': ['★★ Lv.2 Standard (23)', '★★ Lv.2 標準・回路の仕組み (23)'],
+      'lv:3': ['★★★ Lv.3 Exam Level (16)', '★★★ Lv.3 本番レベル・応用 (16)'],
+      'step:0': ['Step 0 · DC/AC & Divider', 'Step 0 · DC/AC・分圧'],
+      'step:1': ['Step 1 · Capacitors', 'Step 1 · コンデンサ'],
+      'step:2': ['Step 2 · Filters & dB', 'Step 2 · フィルタと dB'],
+      'step:3': ['Step 3 · Op-Amp Basics', 'Step 3 · オペアンプの基本'],
+      'step:4': ['Step 4 · TDA2050 Signal Chain', 'Step 4 · TDA2050 全体マップ'],
+      'step:5': ['Step 5 · Clipping, Power & Heat', 'Step 5 · クリッピング・電力・放熱'],
+      'step:6': ['Step 6 · Redesign, C4, µA741 & BW', 'Step 6 · 逆算・C4・µA741・帯域幅'],
+      'Official Ex 1-8': ['★ Official Ex 1–8 (15)', '★ 公式演習 Ex 1–8 (15)'],
+      'Basics': ['🔰 Basics Drill Only (20)', '🔰 基礎ドリルだけ (20)'],
+      'flagged': ['★ Marked for review', '★ あとで復習マーク']
+    };
+    $$('option', sel).forEach(opt => {
+      const pair = optMap[opt.value];
+      if (pair) opt.textContent = tr(pair[0], pair[1]);
+    });
+  }
+
   function setLang(lang) {
     if (!LANGS.includes(lang)) return;
     state.lang = lang;
     store.set('ece_nb_lang', lang);
+    document.documentElement.dataset.lang = lang;
+    document.documentElement.lang = lang === 'en' ? 'en' : 'ja';
     updateLangButtons();
+    updateFilterOptions();
+    updateLearnProgress();
+    updateLabProgress();
+    updateReturnFab();
+    updateFlag();
+    updatePracticeBtn();
+    if (drill.current) updateDrillLabels();
     if (state.mode === 'quiz' || state.mode === 'flash') renderQuiz();
     else if (state.mode === 'list') renderList();
   }
 
   function updateLangButtons() {
-    $$('#toolbar .seg button').forEach(b => b.classList.toggle('on', b.dataset.lang === state.lang));
+    $$('#globalLang button').forEach(b => b.classList.toggle('on', b.dataset.lang === state.lang));
   }
 
   function textsFor(q) {
-    const main = state.lang === 'ja' ? q.ja : q.en;
-    const sub = state.lang === 'en' ? '' : (state.lang === 'ja' ? q.en : q.ja);
-    return { main, sub };
+    if (state.lang === 'en') return { main: q.en, sub: '' };
+    if (state.lang === 'ja') return { main: q.ja, sub: '' };
+    return { main: q.en, sub: q.ja };
   }
 
   function renderQuiz() {
@@ -481,10 +545,10 @@
     // Hint & Study-back link
     const hintBox = $('#hintBox');
     hintBox.hidden = true;
-    hintBox.innerHTML = `💡 ${fmt(q.hint || ls.tldr)}`;
-    $('#btnHint').textContent = '💡 やさしいヒントを見る';
-    $('#btnStudyLink').textContent = `📖 わからない！Step ${ls.id} で復習`;
-    $('#btnAnsStudy').textContent = `📖 Step ${ls.id}（${ls.title}）で前提を復習する`;
+    hintBox.innerHTML = `💡 ${biF(ls.tldrEn || ls.enTitle, q.hint || ls.tldr, '<br>')}`;
+    $('#btnHint').textContent = `💡 ${tr('Show hint', 'やさしいヒントを見る')}`;
+    $('#btnStudyLink').textContent = `📖 ${tr(`Review Step ${ls.id}`, `わからない！Step ${ls.id} で復習`)}`;
+    $('#btnAnsStudy').textContent = `📖 ${tr(`Review Step ${ls.id} (${ls.enTitle})`, `Step ${ls.id}（${ls.title}）で前提を復習する`)}`;
 
     // Answer sticky note
     const ans = $('#answer');
@@ -496,6 +560,7 @@
     (q.f || []).forEach(src => fbox.appendChild(tex(src, true)));
     fbox.hidden = !(q.f && q.f.length);
     $('#ansEn').innerHTML = fmt(q.ans);
+    $('#ansEn').hidden = state.lang === 'ja';
     $('#ansJa').innerHTML = fmt(q.ansJa);
     $('#ansJaWrap').hidden = state.lang === 'en';
     $('#ansKw').innerHTML = (q.kw || []).map(k => `<span>${fmt(k)}</span>`).join('');
@@ -547,7 +612,7 @@
       btns[i].querySelector('.mark').textContent = '✗';
     }
     const v = $('#verdict');
-    v.textContent = pick.ok ? 'Correct! 正解 ✿' : 'Not quite… 惜しい！';
+    v.textContent = pick.ok ? tr('Correct! ✿', '正解 ✿', ' ') : tr('Not quite…', '惜しい！', ' ');
     v.className = 'verdict ' + (pick.ok ? 'ok' : 'bad');
     reveal();
     updateStats();
@@ -572,8 +637,9 @@
     const q = state.deck[state.idx];
     const on = q && state.flagged.has(q.id);
     const btn = $('#btnFlag');
+    if (!btn) return;
     btn.classList.toggle('on', !!on);
-    btn.textContent = on ? '★ Marked' : '☆ Review later';
+    btn.textContent = on ? tr('★ Marked', '★ 復習マーク済') : tr('☆ Review later', '☆ あとで復習');
     $('#statFlag').textContent = `★ ${state.flagged.size}`;
   }
 
@@ -601,7 +667,7 @@
       deck = QUESTIONS.filter(q => q.topic === val);
     }
     if (!deck.length) {
-      window.alert('No matching questions yet — showing all 60.\n該当する問題がないため全60問を表示します。');
+      window.alert(tr('No matching questions yet — showing all 60.', '該当する問題がないため全60問を表示します。', '\n'));
       $('#filterSel').value = 'all';
       deck = QUESTIONS.slice();
     }
@@ -645,10 +711,10 @@
         `<div class="entry-body">` +
         (sub ? `<p class="q-sub${state.lang === 'bi' ? ' jp' : ''}">${fmt(sub)}</p>` : '') +
         `<div class="formula"></div>` +
-        `<p class="ans-en"><b>Model answer:</b> ${fmt(q.ans)}</p>` +
+        (state.lang === 'ja' ? '' : `<p class="ans-en"><b>Model answer:</b> ${fmt(q.ans)}</p>`) +
         (state.lang === 'en' ? '' : `<div class="ans-ja-wrap"><p class="ans-ja jp">${fmt(q.ansJa)}</p></div>`) +
         `<div class="kw">${(q.kw || []).map(k => `<span>${fmt(k)}</span>`).join('')}</div>` +
-        `<div class="ans-back"><button type="button" class="help-chip help-study" data-go-step="${ls.id}">📖 Step ${ls.id} で復習</button></div>` +
+        `<div class="ans-back"><button type="button" class="help-chip help-study" data-go-step="${ls.id}">📖 ${tr(`Review Step ${ls.id}`, `Step ${ls.id} で復習`)}</button></div>` +
         `</div>`;
       const f = $('.formula', d);
       if (q.f && q.f.length) q.f.forEach(src => f.appendChild(tex(src, true)));
@@ -923,13 +989,13 @@
       card.className = `card sk-card ${sk.tape}`.trim();
       card.innerHTML =
         `<div class="q-head"><span class="topic topic-yellow">${esc(sk.ex)}</span>` +
-        `<button type="button" class="help-chip help-study" data-sk-step="${sk.lesson}">📖 Step ${sk.lesson} で復習</button></div>` +
-        `<h3>${fmt(sk.title)}</h3>` +
-        `<p class="sk-ja jp">${fmt(sk.ja)}</p>` +
-        `<figure class="sk-figure">${sk.draw()}<div class="sk-cover">🙈 Draw it on paper first — tap to reveal<span>まず紙に描いてからタップ</span></div></figure>` +
+        `<button type="button" class="help-chip help-study" data-sk-step="${sk.lesson}">📖 ${bi(`Review Step ${sk.lesson}`, `Step ${sk.lesson} で復習`)}</button></div>` +
+        `<h3 class="l-en">${fmt(sk.title)}</h3>` +
+        `<p class="sk-ja jp l-ja">${fmt(sk.ja)}</p>` +
+        `<figure class="sk-figure">${sk.draw()}<div class="sk-cover">🙈 <span class="l-en">Draw it on paper first — tap to reveal</span><span class="l-ja jp">まず紙に描いてからタップして確認</span></div></figure>` +
         `<div class="formula"></div>` +
-        `<div class="must-title">✓ Must label · 必ず書くラベル</div>` +
-        `<ul class="must">${sk.must.map(([en, ja]) => `<li>${fmt(en)} <span class="jp">· ${fmt(ja)}</span></li>`).join('')}</ul>`;
+        `<div class="must-title">✓ ${bi('Must label', '必ず書くラベル')}</div>` +
+        `<ul class="must">${sk.must.map(([en, ja]) => `<li>${biF(en, ja)}</li>`).join('')}</ul>`;
       const f = $('.formula', card);
       sk.tex.forEach(src => f.appendChild(tex(src, true)));
       $('[data-sk-step]', card).addEventListener('click', () => jumpToLesson(sk.lesson, false));
@@ -942,13 +1008,20 @@
     state.sketchesBuilt = true;
   }
 
+  function updatePracticeBtn() {
+    const btn = $('#btnPractice');
+    if (!btn) return;
+    btn.classList.toggle('on', state.practice);
+    btn.innerHTML = state.practice
+      ? `👀 ${bi('Show all sketches', 'すべての図を表示')}`
+      : `🙈 ${bi('Practice mode: hide sketches', '練習モード：図を隠す')}`;
+  }
+
   function togglePractice() {
     state.practice = !state.practice;
     $('#sketchBox').classList.toggle('practice', state.practice);
     $$('#sketchBox .sk-figure').forEach(f => f.classList.remove('revealed'));
-    const btn = $('#btnPractice');
-    btn.classList.toggle('on', state.practice);
-    btn.textContent = state.practice ? '👀 Show all sketches' : '🙈 Practice mode: hide sketches';
+    updatePracticeBtn();
   }
 
   /* ==========================================================
@@ -1109,6 +1182,15 @@
     return [...EASY_DRILLS, ...EXAM_DRILLS];
   }
 
+  function updateDrillLabels() {
+    const d = drill.current;
+    if (!d) return;
+    const unitEn = d.unit === '倍' ? '×' : d.unit;
+    $('#drillTag').textContent = state.lang === 'en' ? `Step ${d.lesson} · Calc drill` : d.tag;
+    $('#drillUnit').textContent = tr(unitEn, d.unit, ' / ');
+    $('#btnDrillStudy').textContent = `📖 ${tr(`Review Step ${d.lesson} method`, `解き方を Step ${d.lesson} で復習`)}`;
+  }
+
   function newDrill() {
     const pool = drillPool();
     let t;
@@ -1118,12 +1200,10 @@
     drill.no++;
     drill.checked = false;
     const d = drill.current;
-    $('#drillTag').textContent = d.tag;
     $('#drillNo').textContent = `Problem #${drill.no}`;
     $('#drillEn').innerHTML = fmt(d.en);
     $('#drillJa').innerHTML = fmt(d.ja);
-    $('#drillUnit').textContent = d.unit;
-    $('#btnDrillStudy').textContent = `📖 解き方を Step ${d.lesson} で復習`;
+    updateDrillLabels();
     $('#drillInput').value = '';
     $('#drillResult').hidden = true;
     $('#drillResult').innerHTML = '';
@@ -1137,7 +1217,7 @@
     res.hidden = false;
     if (Number.isNaN(val)) {
       res.className = 'result bad';
-      res.innerHTML = '<p class="verdict-line">Enter a number first · 数値を入れてね</p>';
+      res.innerHTML = `<p class="verdict-line">${bi('Enter a number first', '数値を入れてね')}</p>`;
       return;
     }
     const ok = Math.abs(val - d.ans) / Math.max(Math.abs(d.ans), 1e-9) <= 0.03;
@@ -1146,11 +1226,12 @@
       if (ok) drill.right++;
       drill.checked = true;
     }
+    const unitShow = d.unit === '倍' ? bi('×', '倍', '') : esc(d.unit);
     res.className = 'result ' + (ok ? 'ok' : 'bad');
     res.innerHTML =
-      `<p class="verdict-line">${ok ? '✓ Correct! 正解' : '✗ Not quite · 惜しい'} — answer ≈ ${fx(d.ans, d.dp)} ${esc(d.unit)}</p>` +
+      `<p class="verdict-line">${ok ? bi('✓ Correct!', '✓ 正解！') : bi('✗ Not quite', '✗ 惜しい')} — ${bi('answer', '答え')} ≈ ${fx(d.ans, d.dp)} ${unitShow}</p>` +
       `<div class="formula"></div>` +
-      (d.note ? `<p class="drill-note">${fmt(d.note[0])} · <span class="jp">${fmt(d.note[1])}</span></p>` : '');
+      (d.note ? `<p class="drill-note">${biF(d.note[0], d.note[1])}</p>` : '');
     $('.formula', res).appendChild(tex(d.tex, true));
     $('#drillScore').textContent = `Score ${drill.right} / ${drill.total}`;
   }
@@ -1270,14 +1351,14 @@
 
   const blockChip = id => {
     const b = CIRC.blocks[id];
-    return `<button type="button" class="chip circ-chip" data-block="${id}" style="--bc:${b.color};--bf:${b.fill}">● ${esc(b.ja)}</button>`;
+    return `<button type="button" class="chip circ-chip" data-block="${id}" style="--bc:${b.color};--bf:${b.fill}">● ${biT(b.en, b.ja)}</button>`;
   };
   const partChip = id => {
     const b = CIRC.blocks[CIRC.parts[id].block];
     return `<button type="button" class="chip circ-chip" data-part="${id}" style="--bc:${b.color};--bf:${b.fill}">${fmt(id)} <small>${esc(CIRC.parts[id].value)}</small></button>`;
   };
-  const studyBtn = step => `<button type="button" class="help-chip help-study" data-study="${step}">📖 わからない！Step ${step} で復習</button>`;
-  const enAns = s => `<p class="circ-en"><span class="circ-en-tag">✍ Test answer (EN)</span>${fmt(s)}</p>`;
+  const studyBtn = step => `<button type="button" class="help-chip help-study" data-study="${step}">📖 ${bi(`Review Step ${step}`, `わからない！Step ${step} で復習`)}</button>`;
+  const enAns = s => `<p class="circ-en l-en"><span class="circ-en-tag">✍ Model answer (EN)</span>${fmt(s)}</p>`;
 
   function panelFill(html, texSrc) {
     const panel = $('#circPanel');
@@ -1293,12 +1374,15 @@
     $('#circPanel').dataset.bc = b.color;
     panelFill(
       `<div class="circ-top"><span class="circ-badge" style="--bc:${b.color};--bf:${b.fill}">${fmt(id)} · ${esc(p.value)}</span>` +
-      `<button type="button" class="chip circ-chip" data-block="${p.block}" style="--bc:${b.color};--bf:${b.fill}">● ${esc(b.ja)} を見る</button></div>` +
-      `<h3 class="circ-title">${fmt(p.en)}</h3><p class="circ-sub jp">${esc(p.ja)} <small>（${esc(p.kind)}）</small></p>` +
-      `<p class="circ-role jp">${p.role}</p>` + enAns(p.answer) +
+      `<button type="button" class="chip circ-chip" data-block="${p.block}" style="--bc:${b.color};--bf:${b.fill}">● ${bi(`See ${esc(b.en)}`, `${esc(b.ja)} を見る`)}</button></div>` +
+      `<h3 class="circ-title">${bi(fmt(p.en), esc(p.ja), '<br>')}</h3>` +
+      `<p class="circ-sub"><small>${biT(p.kindEn || p.kind, p.kind)}</small></p>` +
+      `<p class="circ-role jp l-ja">${p.role}</p>` + enAns(p.answer) +
       (p.tex ? `<div class="formula circ-tex"></div>` : '') +
-      (p.whatif && p.whatif.length ? `<div class="circ-whatif jp"><b>🤔 もし〜なら？（テストで聞かれる形）</b>` +
-        p.whatif.map(([q, a]) => `<details><summary>${fmt(q)}</summary><p>${a}</p></details>`).join('') + `</div>` : '') +
+      (p.whatif && p.whatif.length ? `<div class="circ-whatif"><b>🤔 ${bi('What-if fault questions (Exam style)', 'もし〜なら？（テストで聞かれる形）')}</b>` +
+        p.whatif.map(([qJa, aJa, qEn, aEn]) =>
+          `<details><summary>${biF(qEn || qJa, qJa)}</summary><p class="l-en">${fmt(aEn || aJa)}</p><p class="jp l-ja">${aJa}</p></details>`
+        ).join('') + `</div>` : '') +
       `<div class="help-bar">${studyBtn(b.lesson)}</div>`, p.tex);
   }
 
@@ -1308,10 +1392,10 @@
     circTags([]);
     $('#circPanel').dataset.bc = b.color;
     panelFill(
-      `<div class="circ-top"><span class="circ-badge" style="--bc:${b.color};--bf:${b.fill}">● ${esc(b.en)}</span></div>` +
-      `<h3 class="circ-title jp">${esc(b.ja)}</h3>` +
+      `<div class="circ-top"><span class="circ-badge" style="--bc:${b.color};--bf:${b.fill}">● ${biT(b.en, b.ja)}</span></div>` +
+      `<h3 class="circ-title">${biT(b.en, b.ja, '<br>')}</h3>` +
       `<div class="chips">${b.parts.map(partChip).join('')}</div>` +
-      `<p class="circ-role jp">${b.what}</p>` + enAns(b.answer) +
+      `<p class="circ-role jp l-ja">${b.what}</p>` + enAns(b.answer) +
       (b.tex ? `<div class="formula circ-tex"></div>` : '') +
       `<div class="help-bar">${studyBtn(b.lesson)}</div>`, b.tex);
   }
@@ -1324,11 +1408,11 @@
     circTags(t.tags);
     $('#circPanel').dataset.bc = CIRC.blocks[t.blocks[0]].color;
     panelFill(
-      `<div class="circ-top"><span class="circ-badge">信号の旅 ${circ.tour + 1} / ${T.length} · Vs = 20 V, IN = 3.3 V + 0.2 sin(2π·1000t)</span></div>` +
-      `<h3 class="circ-title jp">${esc(t.title)}</h3>` +
-      `<p class="circ-role jp">${esc(t.ja)}</p>` + enAns(t.en) +
+      `<div class="circ-top"><span class="circ-badge">${bi(`Signal tour ${circ.tour + 1} / ${T.length}`, `信号の旅 ${circ.tour + 1} / ${T.length}`)} · Vs = 20 V, IN = 3.3 V + 0.2 sin(2π·1000t)</span></div>` +
+      `<h3 class="circ-title">${biT(t.enTitle || t.title, t.title, '<br>')}</h3>` +
+      `<p class="circ-role jp l-ja">${esc(t.ja)}</p>` + enAns(t.en) +
       `<div class="chips">${t.blocks.map(blockChip).join('')}</div>` +
-      `<div class="nav"><button type="button" class="btn" data-tour="-1">← 前へ</button><button type="button" class="btn btn-primary" data-tour="1">次へ →</button></div>`);
+      `<div class="nav"><button type="button" class="btn" data-tour="-1">← ${bi('Prev', '前へ')}</button><button type="button" class="btn btn-primary" data-tour="1">${bi('Next', '次へ')} →</button></div>`);
   }
 
   function showPoint(reveal) {
@@ -1346,13 +1430,13 @@
       circHighlight([circ.point], []);
       circTags([]);
       $('#circPanel').dataset.bc = C.red;
-      panelFill(`<div class="circ-top"><span class="circ-badge">🎯 指さしクイズ</span></div>` +
-        `<h3 class="circ-title">What is the highlighted part, and what does it do?</h3>` +
-        `<p class="circ-role jp">赤く光っている「?」の部品は何？ 名前・どのブロックか・役割を、紙か声で英語 1〜2 文で言ってから答えを見よう。</p>`);
+      panelFill(`<div class="circ-top"><span class="circ-badge">🎯 ${bi('Point quiz', '指さしクイズ')}</span></div>` +
+        `<h3 class="circ-title">${bi('What is the highlighted part, and what does it do?', '赤く光っている「?」の部品は何？ どんな役割？', '<br>')}</h3>` +
+        `<p class="circ-role">${bi('Name the component, its block, and its role in 1–2 sentences before revealing.', '名前・どのブロックか・役割を、紙か声で 1〜2 文で言ってから答えを見よう。', '<br>')}</p>`);
     }
     $('#circPanel').insertAdjacentHTML('beforeend',
-      `<div class="nav">${reveal ? '' : '<button type="button" class="btn btn-primary" data-point="reveal">答えを見る</button>'}` +
-      `<button type="button" class="btn" data-point="next">次の部品 →</button></div>`);
+      `<div class="nav">${reveal ? '' : `<button type="button" class="btn btn-primary" data-point="reveal">${bi('Reveal answer', '答えを見る')}</button>`}` +
+      `<button type="button" class="btn" data-point="next">${bi('Next part', '次の部品')} →</button></div>`);
   }
 
   function setCircMode(m) {
@@ -1365,8 +1449,8 @@
       circHighlight([], []);
       circTags([]);
       $('#circPanel').dataset.bc = C.ink;
-      panelFill(`<h3 class="circ-title jp">👆 回路図の部品か、色のついたブロックをタップ</h3>` +
-        `<p class="circ-role jp">部品をタップ → その部品の名前・役割・テストで書ける英文・「もし壊れたら？」。色の付いた背景（またはすぐ上の丸ボタン）をタップ → ブロック全体の説明。迷ったら「🎵 信号の旅」で左から右へ順番に見よう。</p>`);
+      panelFill(`<h3 class="circ-title">👆 ${bi('Tap any part or colored block on the schematic', '回路図の部品か、色のついたブロックをタップ', '<br>')}</h3>` +
+        `<p class="circ-role">${bi('Tap a part for its name, role, exam answer, and fault questions. Tap a colored block for the block summary, or try “🎵 Signal tour”.', '部品をタップ → 名前・役割・模範解答・「もし壊れたら？」。色の付いた背景（または丸ボタン）をタップ → ブロック全体の説明。迷ったら「🎵 信号の旅」へ。', '<br>')}</p>`);
     }
   }
 
@@ -1378,10 +1462,10 @@
     $('#circSvg').innerHTML = drawSchematic();
     $('#circQA').innerHTML = CIRC.qa.map((q, i) =>
       `<details class="entry circ-qa" data-qa="${i}"><summary><span class="num">${esc(q.ex)}</span>` +
-      `<span><span class="entry-q">${fmt(q.q)}</span><br><span class="entry-q jp">${esc(q.ja)}</span></span></summary>` +
+      `<span class="entry-q">${bi(fmt(q.q), esc(q.ja), '<br>')}</span></summary>` +
       `<div class="entry-body"><div class="chips">${q.parts.map(partChip).join('')}</div>` + enAns(q.answer) +
-      (q.note ? `<p class="circ-role jp">💡 ${q.note}</p>` : '') +
-      `<div class="help-bar"><button type="button" class="help-chip" data-qa-show="${i}">📍 回路図で場所を光らせる</button>${studyBtn(q.lesson)}</div></div></details>`).join('');
+      (q.note ? `<p class="circ-role jp l-ja">💡 ${q.note}</p>` : '') +
+      `<div class="help-bar"><button type="button" class="help-chip" data-qa-show="${i}">📍 ${bi('Highlight on schematic', '回路図で場所を光らせる')}</button>${studyBtn(q.lesson)}</div></div></details>`).join('');
 
     const view = $('#view-circuit');
     const pick = el => {
@@ -1394,9 +1478,9 @@
         circTags([]);
         $('#circPanel').dataset.bc = C.red;
         panelFill(`<div class="circ-top"><span class="circ-badge">✍ ${esc(q.ex)}</span></div>` +
-          `<h3 class="circ-title">${fmt(q.q)}</h3><p class="circ-sub jp">${esc(q.ja)}</p>` +
+          `<h3 class="circ-title">${bi(fmt(q.q), esc(q.ja), '<br>')}</h3>` +
           `<div class="chips">${q.parts.map(partChip).join('')}</div>` + enAns(q.answer) +
-          (q.note ? `<p class="circ-role jp">💡 ${q.note}</p>` : '') + `<div class="help-bar">${studyBtn(q.lesson)}</div>`);
+          (q.note ? `<p class="circ-role jp l-ja">💡 ${q.note}</p>` : '') + `<div class="help-bar">${studyBtn(q.lesson)}</div>`);
         $('#circSvg').scrollIntoView({ behavior: 'smooth', block: 'center' });
         return true;
       }
@@ -1718,25 +1802,25 @@
     if (!panel) return;
 
     const selHtml = selItem
-      ? `<div class="bb-detail jp">
+      ? `<div class="bb-detail">
           <div class="circ-top">
-            <span class="circ-badge" style="--bc:${selItem.color};--bf:#fffdf7">${esc(selItem.label)} · ${esc(selItem.val)}</span>
-            <span class="chip">穴: <b>${esc(selItem.from)}</b> ↔ <b>${esc(selItem.to)}</b></span>
-            ${CIRC && CIRC.parts[selItem.id] ? `<button type="button" class="lab-mini-btn" data-jump-part="${esc(selItem.id)}">🔌 回路図で役割を見る</button>` : ''}
+            <span class="circ-badge" style="--bc:${selItem.color};--bf:#fffdf7">${biT(selItem.labelEn || selItem.label, selItem.label)} · ${biT(selItem.valEn || selItem.val, selItem.val)}</span>
+            <span class="chip">${bi('Holes', '穴')}: <b>${biT(selItem.fromEn || selItem.from, selItem.from)}</b> ↔ <b>${biT(selItem.toEn || selItem.to, selItem.to)}</b></span>
+            ${CIRC && CIRC.parts[selItem.id] ? `<button type="button" class="lab-mini-btn" data-jump-part="${esc(selItem.id)}">🔌 ${bi('See role on schematic', '回路図で役割を見る')}</button>` : ''}
           </div>
-          <p class="bb-tip">${fmt(selItem.tip)}</p>
+          <p class="bb-tip">${biF(selItem.tipEn || selItem.tip, selItem.tip, '<br>')}</p>
         </div>`
       : '';
 
     const listHtml = items.map(it => `
       <button type="button" class="bb-chip${it.id === lab.bbSel ? ' on' : ''}" data-bb-pick="${esc(it.id)}" style="--bc:${it.color}">
-        <b>${esc(it.label)}</b> <small>(${esc(it.val)})</small>：${esc(it.from)} ↔ ${esc(it.to)}
+        <b>${biT(it.labelEn || it.label, it.label)}</b> <small>(${biT(it.valEn || it.val, it.val)})</small>: ${biT(it.fromEn || it.from, it.from)} ↔ ${biT(it.toEn || it.to, it.to)}
       </button>`).join('');
 
     panel.innerHTML = `
-      <p class="bb-sum jp"><b>${esc(stepObj.label)}</b>：${fmt(stepObj.summary)}</p>
+      <p class="bb-sum"><b>${biT(stepObj.labelEn || stepObj.label, stepObj.label)}</b>: ${biF(stepObj.summaryEn || stepObj.summary, stepObj.summary, '<br>')}</p>
       ${selHtml}
-      <div class="bb-chips jp">${listHtml}</div>`;
+      <div class="bb-chips">${listHtml}</div>`;
   }
 
   function drawPinoutSvg() {
@@ -1794,7 +1878,7 @@
   }
 
   function jumpToCircuitPart(partId) {
-    state.returnTo = { mode: 'lab', label: '組立＆レポートに戻る' };
+    state.returnTo = { mode: 'lab', en: 'Back to Build & Report', ja: '組立＆レポートに戻る' };
     setMode('circuit');
     location.hash = 'circuit';
     if (CIRC && CIRC.parts[partId]) {
@@ -1817,7 +1901,7 @@
     const ids = labAllCheckIds();
     const done = ids.filter(id => lab.checks.has(id)).length;
     const el = $('#labProgress');
-    if (el) el.textContent = `全体チェック ${done} / ${ids.length}`;
+    if (el) el.textContent = tr(`Checked ${done} / ${ids.length}`, `全体チェック ${done} / ${ids.length}`);
     if (!LAB) return;
     LAB.roadmap.forEach(step => {
       const badge = $(`[data-step-prog="${step.id}"]`);
@@ -1909,28 +1993,28 @@
     if (!LAB || lab.built) return;
     lab.built = true;
 
-    const chk = (id, text) => {
+    const chk = (id, textJa, textEn) => {
       const on = lab.checks.has(id);
-      return `<label class="lab-chk${on ? ' done' : ''}"><input type="checkbox" data-lchk="${esc(id)}"${on ? ' checked' : ''}><span>${fmt(text)}</span></label>`;
+      return `<label class="lab-chk${on ? ' done' : ''}"><input type="checkbox" data-lchk="${esc(id)}"${on ? ' checked' : ''}><span>${biF(textEn || textJa, textJa, '<br>')}</span></label>`;
     };
 
     // 1. Build Guide (🛠 何を見て組む？)
     const refsHtml = LAB.refs.map(r => `
       <div class="lab-ref" style="--bc:${r.color};--bf:${r.fill}">
-        <div class="lab-ref-head"><span class="circ-badge" style="--bc:${r.color};--bf:${r.fill}">#${r.num} ${esc(r.badge)}</span></div>
-        <h3 class="lab-ref-title jp">${esc(r.title)}</h3>
+        <div class="lab-ref-head"><span class="circ-badge" style="--bc:${r.color};--bf:${r.fill}">#${r.num} ${biT(r.badgeEn || r.badge, r.badge)}</span></div>
+        <h3 class="lab-ref-title">${biT(r.titleEn || r.title, r.title, '<br>')}</h3>
         <div class="lab-file-links">${r.files.map(f =>
           f.action === 'circuit'
-            ? `<button type="button" class="help-chip help-study" data-go-circuit="1">${esc(f.label)}</button>`
+            ? `<button type="button" class="help-chip help-study" data-go-circuit="1">${biT(f.labelEn || f.label, f.label)}</button>`
             : `<a class="help-chip lab-file-chip" href="${encodeURI(f.path)}" target="_blank" rel="noopener">📄 ${esc(f.label)} ↗</a>`
         ).join('')}</div>
-        <p class="lab-ref-note jp">${fmt(r.note)}</p>
+        <p class="lab-ref-note">${biF(r.noteEn || r.note, r.note, '<br>')}</p>
       </div>`).join('');
 
     const pinsHtml = LAB.pins.map(p => `
       <div class="lab-pin-row">
         <span class="lab-pin-num" style="background:${p.color}">Pin ${p.pin}</span>
-        <div><b>${esc(p.name)}</b> <small class="jp">（${esc(p.row)}）</small><div class="jp lab-pin-conn">${fmt(p.conn)}</div></div>
+        <div><b>${esc(p.name)}</b> <small>(${biT(p.rowEn || p.row, p.row)})</small><div class="lab-pin-conn">${biF(p.connEn || p.conn, p.conn, '<br>')}</div></div>
       </div>`).join('');
 
     const bomRows = LAB.bom.map(b => {
@@ -1938,94 +2022,105 @@
       const on = lab.checks.has(id);
       const hasPol = b.pol !== '無極性';
       return `<tr class="${on ? 'done' : ''}">
-        <td><input type="checkbox" data-lchk="${id}"${on ? ' checked' : ''} aria-label="${esc(b.part)} 確認"></td>
-        <td><b>${fmt(b.part)}</b><br><button type="button" class="lab-mini-btn" data-jump-part="${esc(b.id)}">🔌 図で見る</button></td>
-        <td><b>${esc(b.val)}</b><br><small class="jp">${esc(b.kind)}</small></td>
-        <td class="jp">${fmt(b.mark)}</td>
-        <td class="jp${hasPol ? ' lab-pol-warn' : ''}">${fmt(b.pol)}</td>
-        <td class="jp">${fmt(b.conn)}</td>
+        <td><input type="checkbox" data-lchk="${id}"${on ? ' checked' : ''} aria-label="${esc(b.part)} check"></td>
+        <td><b>${fmt(b.part)}</b><br><button type="button" class="lab-mini-btn" data-jump-part="${esc(b.id)}">🔌 ${bi('Schematic', '図で見る')}</button></td>
+        <td><b>${esc(b.val)}</b><br><small>${biT(b.kindEn || b.kind, b.kind)}</small></td>
+        <td>${biF(b.markEn || b.mark, b.mark, '<br>')}</td>
+        <td class="${hasPol ? 'lab-pol-warn' : ''}">${biF(b.polEn || b.pol, b.pol, '<br>')}</td>
+        <td>${biF(b.connEn || b.conn, b.conn, '<br>')}</td>
       </tr>`;
     }).join('');
 
     $('#labBuild').innerHTML = `
-      <p class="intro-note jp">キットを受け取ったら、まず<b>下の 3 つの資料</b>を開いて作業します。特に <code>tda2050.pdf</code> は<b>両電源（Fig. 1）と単電源（Fig. 3）を間違えやすい</b>ので要注意！</p>
-      <div class="lab-warn jp">
-        <strong>⚠ 組み立て前の 2 大トラップ（これだけ絶対回避！）</strong>
+      <p class="intro-note">${bi(
+        'Start with the <b>3 references below</b> once you have the kit. Be especially careful not to mix up Fig. 1 (split supply) and Fig. 3 (single supply) in <code>tda2050.pdf</code>!',
+        'キットを受け取ったら、まず<b>下の 3 つの資料</b>を開いて作業します。特に <code>tda2050.pdf</code> は<b>両電源（Fig. 1）と単電源（Fig. 3）を間違えやすい</b>ので要注意！', '<br>')}</p>
+      <div class="lab-warn">
+        <strong>⚠ ${bi('2 Critical Traps to Avoid Before Wiring!', '組み立て前の 2 大トラップ（これだけ絶対回避！）')}</strong>
         <ul>
-          <li><b>見る回路図は p.6 の Fig. 3（単電源 M98TDA2050-04）！</b> p.1 / p.4 の Fig. 1（両電源）は部品番号も定数も別物です。</li>
-          <li><b>p.7 表の R4 と R5 はデータシート誤植で逆！</b> 正しくは p.6 Fig. 3 の通り <b>R4 = 680 Ω（C4 と直列で GND へ）</b>、<b>R5 = 22 kΩ（Pin 4 → Pin 2 の帰還）</b>。</li>
+          <li>${bi('<b>Use p.6 Fig. 3 (Single Supply M98TDA2050-04)!</b> Fig. 1 on p.1/p.4 is split supply with completely different part numbers.', '<b>見る回路図は p.6 の Fig. 3（単電源 M98TDA2050-04）！</b> p.1 / p.4 の Fig. 1（両電源）は部品番号も定数も別物です。', '<br>')}</li>
+          <li>${bi('<b>R4 &amp; R5 are swapped by a typo in the p.7 table!</b> Always follow p.6 Fig. 3: <b>R4 = 680 Ω</b> (series with C4 to GND) and <b>R5 = 22 kΩ</b> (Pin 4 → Pin 2 feedback).', '<b>p.7 表の R4 と R5 はデータシート誤植で逆！</b> 正しくは p.6 Fig. 3 の通り <b>R4 = 680 Ω（C4 と直列で GND へ）</b>、<b>R5 = 22 kΩ（Pin 4 → Pin 2 の帰還）</b>。', '<br>')}</li>
         </ul>
       </div>
       <div class="lab-refs">${refsHtml}</div>
 
       <article class="card tape-green lab-card">
-        <div class="circ-top"><span class="circ-badge" style="--bc:#3f8f5f;--bf:#d3efcd">STEP A · ブレッドボード実体配線図（穴番号そのまま挿すだけ！）</span></div>
-        <h2 class="lab-h jp">ブレッドボード配線マップ（列 1〜29 で完結）</h2>
-        <p class="intro-note jp">${fmt(LAB.breadboard.note)}</p>
+        <div class="circ-top"><span class="circ-badge" style="--bc:#3f8f5f;--bf:#d3efcd">${bi('STEP A · Breadboard Wiring Map (Hole-by-Hole)', 'STEP A · ブレッドボード実体配線図（穴番号そのまま挿すだけ！）')}</span></div>
+        <h2 class="lab-h">${bi('Breadboard Layout (Fits in Columns 1–29)', 'ブレッドボード配線マップ（列 1〜29 で完結）', '<br>')}</h2>
+        <p class="intro-note">${biF(LAB.breadboard.noteEn, LAB.breadboard.note, '<br>')}</p>
         <div class="toolbar">
           <div class="seg" id="bbSeg" role="group" aria-label="Breadboard build steps">
-            ${LAB.breadboard.steps.map(st => `<button type="button" data-bbstep="${st.id}"${st.id === 'all' ? ' class="on"' : ''}>${esc(st.label)}</button>`).join('')}
+            ${LAB.breadboard.steps.map(st => `<button type="button" data-bbstep="${st.id}"${st.id === 'all' ? ' class="on"' : ''}>${biT(st.labelEn || st.label, st.label)}</button>`).join('')}
           </div>
         </div>
-        <div class="circ-wrap bb-wrap">${drawBreadboardSvg()}<p class="circ-credit">部品をタップすると穴番号と極性の注意が出ます · 横スクロール対応</p></div>
+        <div class="circ-wrap bb-wrap">${drawBreadboardSvg()}<p class="circ-credit">${bi('Tap any part for hole coordinates & polarity · Scroll horizontally', '部品をタップすると穴番号と極性の注意が出ます · 横スクロール対応')}</p></div>
         <div class="bb-panel" id="bbPanel" aria-live="polite"></div>
       </article>
 
       <article class="card lab-card">
-        <div class="circ-top"><span class="circ-badge" style="--bc:#3f8f5f;--bf:#d3efcd">STEP A-2 · IC の向きとピン番号</span></div>
-        <h2 class="lab-h jp">TDA2050 ピン配置（正面から左→右で 1・2・3・4・5）</h2>
+        <div class="circ-top"><span class="circ-badge" style="--bc:#3f8f5f;--bf:#d3efcd">${bi('STEP A-2 · IC Orientation & Pinout', 'STEP A-2 · IC の向きとピン番号')}</span></div>
+        <h2 class="lab-h">${bi('TDA2050 Pinout (Front View, Left → Right: 1–2–3–4–5)', 'TDA2050 ピン配置（正面から左→右で 1・2・3・4・5）', '<br>')}</h2>
         <div class="lab-svg-wrap">${drawPinoutSvg()}</div>
         <div class="lab-pins">${pinsHtml}</div>
       </article>
 
       <article class="card lab-card">
-        <div class="circ-top"><span class="circ-badge" style="--bc:#3d6fb4;--bf:#d9e9fb">STEP B · 全 15 部品チェック ＆ 極性・接続先</span></div>
-        <h2 class="lab-h jp">部品一覧（チェックしながら挿すとミスしない）</h2>
-        <p class="intro-note jp">「🔌 図で見る」を押すと回路図タブでその部品が光ります（右下のボタンですぐ戻れます）。</p>
+        <div class="circ-top"><span class="circ-badge" style="--bc:#3d6fb4;--bf:#d9e9fb">${bi('STEP B · All 15 Parts, Polarity & Connections', 'STEP B · 全 15 部品チェック ＆ 極性・接続先')}</span></div>
+        <h2 class="lab-h">${bi('Parts Checklist (Tick as You Place Each Component)', '部品一覧（チェックしながら挿すとミスしない）', '<br>')}</h2>
+        <p class="intro-note">${bi('Tap “🔌 Schematic” on any row to highlight it on the interactive circuit diagram.', '「🔌 図で見る」を押すと回路図タブでその部品が光ります（右下のボタンですぐ戻れます）。', '<br>')}</p>
         <div class="lab-table-wrap">
           <table class="lab-table">
-            <thead><tr><th>済</th><th>部品</th><th>値・種類</th><th>見分け方・色帯</th><th>極性・向き</th><th>接続先（どこ ↔ どこ）</th></tr></thead>
+            <thead><tr>
+              <th>${bi('Done', '済')}</th>
+              <th>${bi('Part', '部品')}</th>
+              <th>${bi('Value / Type', '値・種類')}</th>
+              <th>${bi('Markings / Color Bands', '見分け方・色帯')}</th>
+              <th>${bi('Polarity / Orientation', '極性・向き')}</th>
+              <th>${bi('Connection (From ↔ To)', '接続先（どこ ↔ どこ）')}</th>
+            </tr></thead>
             <tbody>${bomRows}</tbody>
           </table>
         </div>
       </article>
 
       <article class="card tape-pink lab-card">
-        <div class="circ-top"><span class="circ-badge" style="--bc:#d2554d;--bf:#ffd9d5">STEP C · 電源 ON 前の安全チェック</span></div>
-        <h2 class="lab-h jp">通電前に 6 項目ぜんぶ確認！</h2>
-        <div class="lab-checks">${LAB.prePowerChecks.map(c => chk(c.id, c.text)).join('')}</div>
+        <div class="circ-top"><span class="circ-badge" style="--bc:#d2554d;--bf:#ffd9d5">${bi('STEP C · Pre-Power Safety Checks', 'STEP C · 電源 ON 前の安全チェック')}</span></div>
+        <h2 class="lab-h">${bi('Verify All 6 Items Before Turning Power ON!', '通電前に 6 項目ぜんぶ確認！', '<br>')}</h2>
+        <div class="lab-checks">${LAB.prePowerChecks.map(c => chk(c.id, c.text, c.textEn)).join('')}</div>
       </article>
     `;
 
     // 2. Final Report Roadmap (📋 レポート手順)
     const gradeHtml = LAB.grading.map(g =>
-      `<div class="lab-grade-chip" style="--bc:${g.color}"><b>${esc(g.pct)}</b><span>${esc(g.label)}</span><small class="jp">${esc(g.note)}</small></div>`
+      `<div class="lab-grade-chip" style="--bc:${g.color}"><b>${esc(g.pct)}</b><span>${esc(g.label)}</span><small>${biT(g.noteEn || g.note, g.note)}</small></div>`
     ).join('');
 
     const doneHtml = LAB.doneSections.map(d =>
-      `<li><b>${esc(d.sec)}</b> — ${esc(d.desc)}</li>`
+      `<li><b>${esc(d.sec)}</b> — ${biT(d.descEn || d.desc, d.desc)}</li>`
     ).join('');
 
     const stepsHtml = LAB.roadmap.map(step => `
       <article class="card lab-step" style="--bc:${step.color}">
         <div class="lab-step-head">
           <div class="circ-top">
-            <span class="circ-badge" style="--bc:${step.color};--bf:${step.fill}">${esc(step.tag)}</span>
+            <span class="circ-badge" style="--bc:${step.color};--bf:${step.fill}">${biT(step.tagEn || step.tag, step.tag)}</span>
             <span class="chip">${esc(step.reportSec)}</span>
           </div>
           <span class="lab-step-prog" data-step-prog="${step.id}">0 / ${step.tasks.length}</span>
         </div>
-        <h3 class="lab-h jp">${esc(step.title)}</h3>
-        <div class="lab-checks">${step.tasks.map(t => chk(t.id, t.text)).join('')}</div>
-        <div class="lab-takehome jp"><b>📦 レポート用に必ず持ち帰るもの：</b>${fmt(step.takeHome)}</div>
-        ${step.tip ? `<div class="hint-note jp">💡 ${fmt(step.tip)}</div>` : ''}
+        <h3 class="lab-h">${biT(step.titleEn || step.title, step.title, '<br>')}</h3>
+        <div class="lab-checks">${step.tasks.map(t => chk(t.id, t.text, t.textEn)).join('')}</div>
+        <div class="lab-takehome"><b>📦 ${bi('Bring back for the report:', 'レポート用に必ず持ち帰るもの：')}</b> ${biF(step.takeHomeEn || step.takeHome, step.takeHome)}</div>
+        ${step.tip ? `<div class="hint-note">💡 ${biF(step.tipEn || step.tip, step.tip, '<br>')}</div>` : ''}
       </article>`).join('');
 
     $('#labReport').innerHTML = `
-      <p class="intro-note jp">最終レポートはすでに <code>Final_Report/ECE_2026_Final_Report_Draft.md</code>（Word 版 <code>.docx</code> あり）に<b>第 1〜3 章まで執筆済み</b>です。残りは下の順番で実測データ・写真・LM317 電源を埋めるだけ！</p>
+      <p class="intro-note">${bi(
+        '<b>Sections 1–3 are already drafted</b> in <code>Final_Report/ECE_2026_Final_Report_Draft.md</code> (and <code>.docx</code>). Follow the steps below to fill the remaining hardware &amp; LM317 power supply measurements.',
+        '最終レポートはすでに <code>Final_Report/ECE_2026_Final_Report_Draft.md</code>（Word 版 <code>.docx</code> あり）に<b>第 1〜3 章まで執筆済み</b>です。残りは下の順番で実測データ・写真・LM317 電源を埋めるだけ！', '<br>')}</p>
       <div class="lab-grades">${gradeHtml}</div>
-      <div class="lab-done-box jp">
-        <strong>✅ すでに書けている章（ゼロから書き直さなくてOK）</strong>
+      <div class="lab-done-box">
+        <strong>✅ ${bi('Already Written (No Need to Rewrite)', 'すでに書けている章（ゼロから書き直さなくてOK）')}</strong>
         <ul>${doneHtml}</ul>
       </div>
       ${stepsHtml}
@@ -2036,32 +2131,39 @@
       `<input class="lab-in" type="text" inputmode="decimal" data-lval="${k}" value="${esc(lab.log[k] || '')}" placeholder="${esc(ph)}" />`;
 
     $('#labLog').innerHTML = `
-      <p class="intro-note jp">実験室で測った値をここに入れると<b>ブラウザに自動保存</b>され、利得・dB・負荷平均電力 P<sub>avg</sub> を自動計算します。最後に「📋 Markdown をコピー」を押せば、そのままレポート <code>§4.2 / §4.3</code> に貼れます。</p>
+      <p class="intro-note">${bi(
+        'Enter lab readings here: values <b>auto-save locally</b> and auto-calculate voltage gain, dB, and average load power P<sub>avg</sub>. Click “📋 Copy Markdown” to paste straight into Report <code>§4.2 / §4.3</code>.',
+        '実験室で測った値をここに入れると<b>ブラウザに自動保存</b>され、利得・dB・負荷平均電力 P<sub>avg</sub> を自動計算します。最後に「📋 Markdown をコピー」を押せば、そのままレポート <code>§4.2 / §4.3</code> に貼れます。', '<br>')}</p>
       <article class="card lab-card">
-        <div class="circ-top"><span class="circ-badge" style="--bc:#3d6fb4;--bf:#d9e9fb">基本条件</span></div>
-        <div class="lab-cond-grid jp">
-          <label><span>電源電圧 V<sub>S</sub> [V]</span> ${inp('vs', '15.0')}</label>
-          <label><span>電流制限 [A]</span> ${inp('ilim', '1.0')}</label>
-          <label><span>負荷抵抗 R<sub>L</sub> 実測 [Ω]</span> ${inp('rl', '6.8')}</label>
+        <div class="circ-top"><span class="circ-badge" style="--bc:#3d6fb4;--bf:#d9e9fb">${bi('Test Conditions', '基本条件')}</span></div>
+        <div class="lab-cond-grid">
+          <label><span>${bi('Supply V<sub>S</sub> [V]', '電源電圧 V<sub>S</sub> [V]')}</span> ${inp('vs', '15.0')}</label>
+          <label><span>${bi('Current limit [A]', '電流制限 [A]')}</span> ${inp('ilim', '1.0')}</label>
+          <label><span>${bi('Measured R<sub>L</sub> [Ω]', '負荷抵抗 R<sub>L</sub> 実測 [Ω]')}</span> ${inp('rl', '6.8')}</label>
         </div>
       </article>
 
       <article class="card tape-green lab-card">
         <div class="circ-top"><span class="circ-badge" style="--bc:#3f8f5f;--bf:#d3efcd">Session 3 · Report §4.2</span></div>
-        <h2 class="lab-h jp">無信号 DC 電圧 ＆ 1 kHz 動作確認</h2>
+        <h2 class="lab-h">${bi('No-Signal DC Bias &amp; 1 kHz Check', '無信号 DC 電圧 ＆ 1 kHz 動作確認', '<br>')}</h2>
         <div class="lab-table-wrap">
           <table class="lab-table lab-log-table">
-            <thead><tr><th>測定項目</th><th>理論目安</th><th>ブレッドボード実測</th><th>PCB 実測</th></tr></thead>
+            <thead><tr>
+              <th>${bi('Test Point', '測定項目')}</th>
+              <th>${bi('Expected', '理論目安')}</th>
+              <th>${bi('Breadboard', 'ブレッドボード実測')}</th>
+              <th>${bi('PCB', 'PCB 実測')}</th>
+            </tr></thead>
             <tbody>
-              <tr><td class="jp">V<sub>BIAS</sub>（無信号）</td><td data-exp-half>7.50 V</td><td>${inp('bb_vbias', '7.5')}</td><td>${inp('pcb_vbias', '7.5')}</td></tr>
-              <tr><td class="jp">Pin 1 (+IN)</td><td data-exp-half>7.50 V</td><td>${inp('bb_p1', '7.5')}</td><td>${inp('pcb_p1', '7.5')}</td></tr>
-              <tr><td class="jp">Pin 2 (−IN)</td><td data-exp-half>7.50 V</td><td>${inp('bb_p2', '7.5')}</td><td>${inp('pcb_p2', '7.5')}</td></tr>
-              <tr><td class="jp">Pin 4 (OUT / C7 前)</td><td data-exp-half>7.50 V</td><td>${inp('bb_p4', '7.5')}</td><td>${inp('pcb_p4', '7.5')}</td></tr>
-              <tr><td class="jp">負荷両端 DC (C7 後)</td><td>0.00 V</td><td>${inp('bb_load', '0.00')}</td><td>${inp('pcb_load', '0.00')}</td></tr>
-              <tr><td class="jp">1 kHz 入力 V<sub>in</sub> [Vpp]</td><td>0.20 Vpp</td><td>${inp('bb_vin', '0.20')}</td><td>${inp('pcb_vin', '0.20')}</td></tr>
-              <tr><td class="jp">1 kHz 出力 V<sub>out</sub> [Vpp]</td><td>≈ 6.65 Vpp</td><td>${inp('bb_vout', '6.6')}</td><td>${inp('pcb_vout', '6.6')}</td></tr>
-              <tr class="lab-calc-row"><td class="jp">自動計算：電圧利得</td><td>33.2 倍 (30.4 dB)</td><td id="calc_bb_gain">—</td><td id="calc_pcb_gain">—</td></tr>
-              <tr class="lab-calc-row"><td class="jp">自動計算：負荷平均電力</td><td>0.69–0.82 W</td><td id="calc_bb_pwr">—</td><td id="calc_pcb_pwr">—</td></tr>
+              <tr><td>${bi('V<sub>BIAS</sub> (no signal)', 'V<sub>BIAS</sub>（無信号）')}</td><td data-exp-half>7.50 V</td><td>${inp('bb_vbias', '7.5')}</td><td>${inp('pcb_vbias', '7.5')}</td></tr>
+              <tr><td>Pin 1 (+IN)</td><td data-exp-half>7.50 V</td><td>${inp('bb_p1', '7.5')}</td><td>${inp('pcb_p1', '7.5')}</td></tr>
+              <tr><td>Pin 2 (−IN)</td><td data-exp-half>7.50 V</td><td>${inp('bb_p2', '7.5')}</td><td>${inp('pcb_p2', '7.5')}</td></tr>
+              <tr><td>${bi('Pin 4 (OUT / before C7)', 'Pin 4 (OUT / C7 前)')}</td><td data-exp-half>7.50 V</td><td>${inp('bb_p4', '7.5')}</td><td>${inp('pcb_p4', '7.5')}</td></tr>
+              <tr><td>${bi('Load DC (after C7)', '負荷両端 DC (C7 後)')}</td><td>0.00 V</td><td>${inp('bb_load', '0.00')}</td><td>${inp('pcb_load', '0.00')}</td></tr>
+              <tr><td>${bi('1 kHz Input V<sub>in</sub> [Vpp]', '1 kHz 入力 V<sub>in</sub> [Vpp]')}</td><td>0.20 Vpp</td><td>${inp('bb_vin', '0.20')}</td><td>${inp('pcb_vin', '0.20')}</td></tr>
+              <tr><td>${bi('1 kHz Output V<sub>out</sub> [Vpp]', '1 kHz 出力 V<sub>out</sub> [Vpp]')}</td><td>≈ 6.65 Vpp</td><td>${inp('bb_vout', '6.6')}</td><td>${inp('pcb_vout', '6.6')}</td></tr>
+              <tr class="lab-calc-row"><td>${bi('Auto: Voltage Gain', '自動計算：電圧利得')}</td><td>33.2× (30.4 dB)</td><td id="calc_bb_gain">—</td><td id="calc_pcb_gain">—</td></tr>
+              <tr class="lab-calc-row"><td>${bi('Auto: Load Power P<sub>avg</sub>', '自動計算：負荷平均電力')}</td><td>0.69–0.82 W</td><td id="calc_bb_pwr">—</td><td id="calc_pcb_pwr">—</td></tr>
             </tbody>
           </table>
         </div>
@@ -2069,23 +2171,23 @@
 
       <article class="card lab-card">
         <div class="circ-top"><span class="circ-badge" style="--bc:#e3963e;--bf:#ffe4c6">Session 4–5 · Report §4.3</span></div>
-        <h2 class="lab-h jp">クリッピング・電源電圧変化・−3 dB 帯域幅</h2>
-        <div class="lab-cond-grid jp">
-          <label><span>クリップ開始 V<sub>in</sub> [Vpp]</span> ${inp('clip_vin', '0.35')}</label>
-          <label><span>クリップ開始 V<sub>out</sub> [Vpp]</span> ${inp('clip_vout', '11.5')}</label>
-          <label><span>V<sub>S</sub>=10 V 最大 V<sub>out</sub> [Vpp]</span> ${inp('vs10_vout', '6.9')}</label>
-          <label><span>V<sub>S</sub>=12 V 最大 V<sub>out</sub> [Vpp]</span> ${inp('vs12_vout', '8.9')}</label>
-          <label><span>V<sub>S</sub>=15 V 最大 V<sub>out</sub> [Vpp]</span> ${inp('vs15_vout', '11.9')}</label>
-          <label><span>実測下限 f<sub>L</sub> [Hz]</span> ${inp('fl_hz', '27.8')}</label>
-          <label><span>実測上限 f<sub>H</sub> [kHz]</span> ${inp('fh_khz', '79.0')}</label>
+        <h2 class="lab-h">${bi('Clipping, Supply Sweep &amp; −3 dB Bandwidth', 'クリッピング・電源電圧変化・−3 dB 帯域幅', '<br>')}</h2>
+        <div class="lab-cond-grid">
+          <label><span>${bi('Clip onset V<sub>in</sub> [Vpp]', 'クリップ開始 V<sub>in</sub> [Vpp]')}</span> ${inp('clip_vin', '0.35')}</label>
+          <label><span>${bi('Clip onset V<sub>out</sub> [Vpp]', 'クリップ開始 V<sub>out</sub> [Vpp]')}</span> ${inp('clip_vout', '11.5')}</label>
+          <label><span>${bi('V<sub>S</sub>=10 V max V<sub>out</sub> [Vpp]', 'V<sub>S</sub>=10 V 最大 V<sub>out</sub> [Vpp]')}</span> ${inp('vs10_vout', '6.9')}</label>
+          <label><span>${bi('V<sub>S</sub>=12 V max V<sub>out</sub> [Vpp]', 'V<sub>S</sub>=12 V 最大 V<sub>out</sub> [Vpp]')}</span> ${inp('vs12_vout', '8.9')}</label>
+          <label><span>${bi('V<sub>S</sub>=15 V max V<sub>out</sub> [Vpp]', 'V<sub>S</sub>=15 V 最大 V<sub>out</sub> [Vpp]')}</span> ${inp('vs15_vout', '11.9')}</label>
+          <label><span>${bi('Measured f<sub>L</sub> [Hz]', '実測下限 f<sub>L</sub> [Hz]')}</span> ${inp('fl_hz', '27.8')}</label>
+          <label><span>${bi('Measured f<sub>H</sub> [kHz]', '実測上限 f<sub>H</sub> [kHz]')}</span> ${inp('fh_khz', '79.0')}</label>
         </div>
-        <label class="lab-notes-lbl jp">発熱・スピーカー試聴・保存した Excel ファイル名メモ
-          <textarea class="lined lab-notes" data-lval="notes" rows="3" placeholder="例: RL実測6.82Ω、ヒートシンク無しでIC少し熱い、WAV 2kHz綺麗、ファイル名 session3_1khz.csv ...">${esc(lab.log.notes || '')}</textarea>
+        <label class="lab-notes-lbl">${bi('Thermal, speaker listening &amp; exported Excel file notes', '発熱・スピーカー試聴・保存した Excel ファイル名メモ')}
+          <textarea class="lined lab-notes" data-lval="notes" rows="3" placeholder="e.g. RL = 6.82 Ω, IC warm without heatsink, session3_1khz.csv ...">${esc(lab.log.notes || '')}</textarea>
         </label>
         <div class="lab-log-actions">
-          <button type="button" class="btn btn-primary" id="btnCopyLabMd">📋 レポート用 Markdown をコピー</button>
-          <button type="button" class="btn" id="btnClearLabLog">🗑 メモをリセット</button>
-          <span class="lab-copy-msg jp" id="labCopyMsg" aria-live="polite"></span>
+          <button type="button" class="btn btn-primary" id="btnCopyLabMd">📋 ${bi('Copy Report Markdown', 'レポート用 Markdown をコピー')}</button>
+          <button type="button" class="btn" id="btnClearLabLog">🗑 ${bi('Reset log', 'メモをリセット')}</button>
+          <span class="lab-copy-msg" id="labCopyMsg" aria-live="polite"></span>
         </div>
       </article>
     `;
@@ -2105,17 +2207,22 @@
       }
       const goCirc = e.target.closest('[data-go-circuit]');
       if (goCirc) {
-        state.returnTo = { mode: 'lab', label: '組立＆レポートに戻る' };
+        state.returnTo = { mode: 'lab', en: 'Back to Build & Report', ja: '組立＆レポートに戻る' };
         setMode('circuit');
         location.hash = 'circuit';
         return;
       }
       const jp = e.target.closest('[data-jump-part]');
       if (jp) { jumpToCircuitPart(jp.dataset.jumpPart); return; }
-      if (e.target.id === 'btnCopyLabMd') {
+      const copyBtn = e.target.closest('#btnCopyLabMd');
+      if (copyBtn) {
         const md = buildLabMarkdown();
         const msg = $('#labCopyMsg');
-        const done = ok => { if (msg) msg.textContent = ok ? '✓ コピーしました！そのままレポートに貼れます' : 'コピーできませんでした（ブラウザ権限を確認）'; };
+        const done = ok => {
+          if (msg) msg.textContent = ok
+            ? tr('✓ Copied! Ready to paste into your report.', '✓ コピーしました！そのままレポートに貼れます')
+            : tr('Could not copy (check browser permissions).', 'コピーできませんでした（ブラウザ権限を確認）');
+        };
         const fallback = () => {
           const ta = document.createElement('textarea');
           ta.value = md;
@@ -2135,8 +2242,8 @@
         }
         return;
       }
-      if (e.target.id === 'btnClearLabLog') {
-        if (!confirm('入力した実測メモをすべて消去しますか？')) return;
+      if (e.target.closest('#btnClearLabLog')) {
+        if (!confirm(tr('Clear all saved lab log entries?', '入力した実測メモをすべて消去しますか？'))) return;
         lab.log = {};
         store.set('ece_nb_lab_log', lab.log);
         $$('[data-lval]', view).forEach(el => { el.value = ''; });
@@ -2224,7 +2331,7 @@
       return;
     }
     renderSheet();
-    $$('#toolbar .seg button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+    $$('#globalLang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
     $('#filterSel').addEventListener('change', applyFilter);
     $('#btnShuffle').addEventListener('click', shuffleDeck);
     $('#btnFlag').addEventListener('click', toggleFlag);
@@ -2236,7 +2343,7 @@
     $('#btnHint').addEventListener('click', () => {
       const box = $('#hintBox');
       box.hidden = !box.hidden;
-      $('#btnHint').textContent = box.hidden ? '💡 やさしいヒントを見る' : '💡 ヒントを隠す';
+      $('#btnHint').textContent = box.hidden ? `💡 ${tr('Show hint', 'やさしいヒントを見る')}` : `💡 ${tr('Hide hint', 'ヒントを隠す')}`;
     });
     const goCurrentQuestionLesson = () => {
       const q = state.deck[state.idx];
@@ -2279,7 +2386,7 @@
 
     document.addEventListener('keydown', onKey);
     window.addEventListener('hashchange', () => setMode(location.hash.slice(1) || 'circuit'));
-    updateLangButtons();
+    setLang(state.lang);
     setMode(location.hash.slice(1) || 'circuit');
   }
 
