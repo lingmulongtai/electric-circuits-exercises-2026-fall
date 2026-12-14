@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TDA2050 Study Notebook · ゼロから分かる電気回路テスト対策</title>
-  <meta name="description" content="Electric Circuits Exercises: TDA2050 in-class test notebook. Beginner Step 0–6 lessons, 60 tiered EN/JP questions, hand-drawn sketches and a calculation drill." />
+  <title>TDA2050 Study &amp; Lab Notebook · 回路理解・キット組立・レポート＆テスト対策</title>
+  <meta name="description" content="Electric Circuits Exercises: TDA2050 study & lab notebook. Interactive schematic, kit assembly & final report roadmap, Step 0–6 lessons, 60 questions, sketches and calculation drill." />
   <meta name="theme-color" content="#efe6d6" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="assets/notebook.css" />
   <script defer src="assets/vendor/katex/katex.min.js"></script>
   <script defer src="assets/circuit.js"></script>
+  <script defer src="assets/lab.js"></script>
   <script defer src="assets/lessons.js"></script>
   <script defer src="assets/questions.js"></script>
   <script defer src="assets/app.js"></script>
@@ -43,20 +44,21 @@
 
   <main class="notebook">
     <header class="hero">
-      <p class="eyebrow">Electric Circuits Exercises · In-Class Test prep</p>
+      <p class="eyebrow">Electric Circuits Exercises · Study, Lab &amp; Report Guide</p>
       <h1 class="title">TDA2050 <span class="hl">Study Notebook</span></h1>
       <svg class="scribble" viewBox="0 0 300 16" aria-hidden="true">
         <path d="M3 10 C 55 3, 110 15, 165 8 S 255 4, 297 9" fill="none" stroke="#d2554d" stroke-width="2.6" stroke-linecap="round" filter="url(#pencil)" />
       </svg>
-      <p class="subtitle jp">回路図タップ解説 · 知識ゼロから本番レベルまで：Step 0–6 入門ノート · 60問（★基礎→★★★本番）· スケッチ · 計算ドリル</p>
+      <p class="subtitle jp">回路図タップ解説 · キット組立＆レポート手順・実測メモ · Step 0–6 入門 · 60問 · スケッチ · 計算ドリル</p>
       <aside class="sticky-mini jp">
-        <strong>Mon 12/14 ✿ Test!</strong>
-        迷ったら「📖 復習する」でいつでも基礎に戻れるよ。関数電卓（log・10<sup>x</sup>）を忘れずに！
+        <strong>Kit &amp; Report ✿</strong>
+        組立＆レポートの迷子防止は「🔧 組立＆レポート」へ！実測値とチェックはこのブラウザに自動保存されます。
       </aside>
     </header>
 
     <nav class="tabs" aria-label="Study modes">
       <a href="#circuit" class="tab" data-mode="circuit" style="--c:#fde3d3">🔌 回路図で理解</a>
+      <a href="#lab" class="tab" data-mode="lab" style="--c:#d7f3ec">🔧 組立＆レポート</a>
       <a href="#learn" class="tab" data-mode="learn" style="--c:#d3efcd">📖 ゼロから学ぶ</a>
       <a href="#quiz" class="tab" data-mode="quiz" style="--c:#fff0a0">✎ 4-Choice</a>
       <a href="#flash" class="tab" data-mode="flash" style="--c:#ffd9d5">🗂 Flashcards</a>
@@ -90,6 +92,21 @@
       <h2 class="circ-h jp">✍ 回路図で答える説明問題（Ex 1・2・3・7・8 ほか）</h2>
       <p class="intro-note jp">開くと答えと、関係する部品のボタンが出ます。「📍 回路図で場所を光らせる」で上の図の該当部品が光ります。</p>
       <div id="circQA"></div>
+    </section>
+
+    <!-- Kit assembly & Final report roadmap -->
+    <section id="view-lab" class="view" hidden>
+      <div class="toolbar">
+        <div class="seg" id="labSeg" role="group" aria-label="Lab & report sections">
+          <button type="button" data-lmode="build" class="on">🛠 何を見て組む？</button>
+          <button type="button" data-lmode="report">📋 レポート手順</button>
+          <button type="button" data-lmode="log">📝 実測メモ</button>
+        </div>
+        <span class="stat" id="labProgress">進捗 0 / 0</span>
+      </div>
+      <div id="labBuild"></div>
+      <div id="labReport" hidden></div>
+      <div id="labLog" hidden></div>
     </section>
 
     <!-- Beginner lessons: Step 0 to Step 6 -->

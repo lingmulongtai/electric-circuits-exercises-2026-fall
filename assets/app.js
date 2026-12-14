@@ -25,7 +25,7 @@
   };
 
   const LANGS = ['en', 'bi', 'ja'];
-  const MODES = ['circuit', 'learn', 'quiz', 'flash', 'sketch', 'drill', 'list'];
+  const MODES = ['circuit', 'lab', 'learn', 'quiz', 'flash', 'sketch', 'drill', 'list'];
   const savedLang = store.get('ece_nb_lang', 'bi');
 
   const state = {
@@ -396,7 +396,7 @@
 
   function updateReturnFab() {
     const fab = $('#returnFab');
-    if (state.mode === 'learn' && state.returnTo) {
+    if ((state.mode === 'learn' || state.mode === 'circuit') && state.returnTo && state.returnTo.mode !== state.mode) {
       fab.textContent = `↩ ${state.returnTo.label}`;
       fab.hidden = false;
     } else {
@@ -1425,8 +1425,434 @@
     setCircMode('explore');
   }
 
+  /* ==========================================================
+     Kit Assembly, Final Report Roadmap & Lab Measurement Log
+     ========================================================== */
+  const LAB = window.LAB_GUIDE;
+  const lab = {
+    built: false,
+    sub: store.get('ece_nb_lab_sub', 'build'),
+    checks: new Set(store.get('ece_nb_lab_checks', [])),
+    log: store.get('ece_nb_lab_log', {})
+  };
+  if (!['build', 'report', 'log'].includes(lab.sub)) lab.sub = 'build';
+
+  function drawPinoutSvg() {
+    const W = 700, H = 265;
+    let s = '';
+    // Left side: front view of Pentawatt-5 (tab up, print facing user)
+    s += jtxt(185, 28, 'TDA2050 正面図（印字面をこちらに向ける）', C.ink, 15, 'middle', 700);
+    // Metal heatsink tab (top)
+    s += `<rect x="115" y="42" width="140" height="44" rx="4" fill="#dde3ec" stroke="${C.ink}" stroke-width="2.2"/>`;
+    s += `<circle cx="185" cy="64" r="13" fill="#fffdf7" stroke="${C.ink}" stroke-width="2"/>`;
+    s += jtxt(185, 42 - 2 + 12, '', C.ink, 11, 'middle', 600);
+    // Black resin package body
+    s += `<rect x="115" y="86" width="140" height="58" rx="4" fill="#3a4357" stroke="${C.ink}" stroke-width="2.2"/>`;
+    s += txt(185, 114, 'TDA2050', '#fffdf7', 21, 'middle', 700);
+    s += jtxt(185, 134, '印字面（正面）', '#d9e9fb', 12, 'middle', 600);
+
+    // 5 leads (staggered: 1,3,5 back / 2,4 front)
+    const pinXs = [121, 153, 185, 217, 249];
+    const pinCols = ['#3d7fc4', '#3f8f5f', '#2e3a55', '#d2554d', '#e07a3f'];
+    const pinTags = ['+IN', '−IN', 'GND', 'OUT', '+Vs'];
+    pinXs.forEach((x, idx) => {
+      const p = idx + 1;
+      const isEven = p % 2 === 0;
+      const yEnd = isEven ? 202 : 186;
+      s += `<line x1="${x}" y1="144" x2="${x}" y2="${yEnd}" stroke="${pinCols[idx]}" stroke-width="${isEven ? 4.8 : 3.8}" stroke-linecap="round"/>`;
+      s += `<circle cx="${x}" cy="${yEnd + 14}" r="11" fill="${pinCols[idx]}" stroke="${C.ink}" stroke-width="1.5"/>`;
+      s += txt(x, yEnd + 19, String(p), '#fffdf7', 15, 'middle', 700);
+      s += txt(x, isEven ? 248 : 234, pinTags[idx], pinCols[idx], 13, 'middle', 700);
+    });
+
+    // Tab -> Pin 3 GND warning arrow
+    s += `<path d="M256 64 C282 64, 286 155, 198 168" fill="none" stroke="${C.red}" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrowRed)"/>`;
+    s += `<rect x="284" y="42" width="142" height="52" rx="8" fill="#fff0ee" stroke="${C.red}" stroke-width="1.6"/>`;
+    s += jtxt(355, 63, '★金属タブ＝Pin 3', C.red, 13, 'middle', 700);
+    s += jtxt(355, 83, '（GND と内部直結！）', C.red, 12, 'middle', 600);
+
+    // Right side: staggered breadboard tip
+    s += `<rect x="444" y="42" width="234" height="196" rx="12" fill="#fffdf7" stroke="${C.ink}" stroke-width="1.8" stroke-dasharray="6 4"/>`;
+    s += jtxt(561, 68, '⚠ 足は 2 列の千鳥配列！', C.orange, 15, 'middle', 700);
+    // Mini top-view of 2-row leads
+    const bx = [485, 523, 561, 599, 637];
+    s += jtxt(462, 102, '奥', C.soft, 12, 'middle', 600);
+    s += jtxt(462, 134, '前', C.soft, 12, 'middle', 600);
+    bx.forEach((x, idx) => {
+      const p = idx + 1;
+      const y = p % 2 === 1 ? 98 : 130;
+      s += `<circle cx="${x}" cy="${y}" r="11" fill="${pinCols[idx]}" stroke="${C.ink}" stroke-width="1.5"/>`;
+      s += txt(x, y + 6, String(p), '#fffdf7', 16, 'middle', 700);
+    });
+    s += jtxt(561, 166, '奇数 (1,3,5) が奥列', C.ink, 13, 'middle', 600);
+    s += jtxt(561, 186, '偶数 (2,4) が前列', C.ink, 13, 'middle', 600);
+    s += jtxt(561, 212, '同じ列に 2 本挿さないよう', C.red, 12, 'middle', 700);
+    s += jtxt(561, 228, 'ブレッドボードの穴を確認！', C.red, 12, 'middle', 700);
+    return svgBox(W, H, s, 'TDA2050 Pentawatt 5-pin front view and staggered pinout');
+  }
+
+  function jumpToCircuitPart(partId) {
+    state.returnTo = { mode: 'lab', label: '組立＆レポートに戻る' };
+    setMode('circuit');
+    location.hash = 'circuit';
+    if (CIRC && CIRC.parts[partId]) {
+      setCircMode('explore');
+      showPart(partId);
+      $('#circSvg').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  function labAllCheckIds() {
+    if (!LAB) return [];
+    const ids = [];
+    LAB.bom.forEach(b => ids.push('bom_' + b.id));
+    LAB.prePowerChecks.forEach(c => ids.push(c.id));
+    LAB.roadmap.forEach(s => s.tasks.forEach(t => ids.push(t.id)));
+    return ids;
+  }
+
+  function updateLabProgress() {
+    const ids = labAllCheckIds();
+    const done = ids.filter(id => lab.checks.has(id)).length;
+    const el = $('#labProgress');
+    if (el) el.textContent = `全体チェック ${done} / ${ids.length}`;
+    if (!LAB) return;
+    LAB.roadmap.forEach(step => {
+      const badge = $(`[data-step-prog="${step.id}"]`);
+      if (!badge) return;
+      const d = step.tasks.filter(t => lab.checks.has(t.id)).length;
+      badge.textContent = `${d} / ${step.tasks.length}`;
+      badge.classList.toggle('all-done', d === step.tasks.length);
+    });
+  }
+
+  function setLabSub(sub) {
+    lab.sub = sub;
+    store.set('ece_nb_lab_sub', sub);
+    $$('#labSeg button').forEach(b => b.classList.toggle('on', b.dataset.lmode === sub));
+    $('#labBuild').hidden = sub !== 'build';
+    $('#labReport').hidden = sub !== 'report';
+    $('#labLog').hidden = sub !== 'log';
+  }
+
+  function labNum(key) {
+    const v = parseFloat(lab.log[key]);
+    return Number.isFinite(v) ? v : null;
+  }
+
+  function updateLabCalc() {
+    const vs = labNum('vs') ?? 15;
+    const rl = labNum('rl') ?? 6.8;
+    const half = (vs / 2).toFixed(2);
+    $$('[data-exp-half]').forEach(el => { el.textContent = `${half} V`; });
+
+    ['bb', 'pcb'].forEach(kind => {
+      const vin = labNum(`${kind}_vin`);
+      const vout = labNum(`${kind}_vout`);
+      const gEl = $(`#calc_${kind}_gain`);
+      const pEl = $(`#calc_${kind}_pwr`);
+      if (vin && vout && vin > 0) {
+        const g = vout / vin;
+        const gdb = 20 * Math.log10(g);
+        if (gEl) gEl.textContent = `${g.toFixed(2)} 倍 (${gdb.toFixed(2)} dB)`;
+      } else if (gEl) {
+        gEl.textContent = '—';
+      }
+      if (vout && vout > 0 && rl > 0) {
+        const vrms = vout / (2 * Math.SQRT2);
+        const pavg = (vrms * vrms) / rl;
+        if (pEl) pEl.textContent = `${pavg.toFixed(2)} W (${vrms.toFixed(2)} Vrms)`;
+      } else if (pEl) {
+        pEl.textContent = '—';
+      }
+    });
+  }
+
+  function buildLabMarkdown() {
+    const g = k => (lab.log[k] && String(lab.log[k]).trim()) || '[TODO]';
+    const vs = labNum('vs') ?? 15;
+    const rl = labNum('rl');
+    const calcRow = kind => {
+      const vin = labNum(`${kind}_vin`), vout = labNum(`${kind}_vout`);
+      const gain = (vin && vout && vin > 0) ? `${(vout / vin).toFixed(2)} V/V (${(20 * Math.log10(vout / vin)).toFixed(2)} dB)` : '[TODO]';
+      const pwr = (vout && vout > 0 && rl && rl > 0) ? `${((vout / (2 * Math.SQRT2)) ** 2 / rl).toFixed(2)} W` : '[TODO]';
+      return { gain, pwr };
+    };
+    const bb = calcRow('bb'), pcb = calcRow('pcb');
+    return [
+      `## Experimental Log (Exported from Study Notebook)`,
+      `- **Conditions**: Vs = ${g('vs')} V, Current limit = ${g('ilim')} A, Measured RL = ${g('rl')} Ω`,
+      ``,
+      `### Section 4.2 — DC Bias & 1 kHz Verification`,
+      `| Test Point / Metric | Expected (Vs = ${vs} V) | Measured (Breadboard) | Measured (PCB) |`,
+      `| :--- | :---: | :---: | :---: |`,
+      `| V_BIAS (no signal) | ${(vs / 2).toFixed(2)} V | ${g('bb_vbias')} V | ${g('pcb_vbias')} V |`,
+      `| Pin 1 (+IN) | ${(vs / 2).toFixed(2)} V | ${g('bb_p1')} V | ${g('pcb_p1')} V |`,
+      `| Pin 2 (-IN) | ${(vs / 2).toFixed(2)} V | ${g('bb_p2')} V | ${g('pcb_p2')} V |`,
+      `| Pin 4 (OUT, before C7) | ${(vs / 2).toFixed(2)} V | ${g('bb_p4')} V | ${g('pcb_p4')} V |`,
+      `| Load DC (after C7) | 0.00 V | ${g('bb_load')} V | ${g('pcb_load')} V |`,
+      `| 1 kHz Input / Output (Vpp) | 0.20 / 6.65 Vpp | ${g('bb_vin')} / ${g('bb_vout')} Vpp | ${g('pcb_vin')} / ${g('pcb_vout')} Vpp |`,
+      `| 1 kHz Voltage Gain | 33.2 V/V (30.4 dB) | ${bb.gain} | ${pcb.gain} |`,
+      `| Load Average Power P_avg | 0.69 W (8 Ω) / 0.82 W (6.8 Ω) | ${bb.pwr} | ${pcb.pwr} |`,
+      ``,
+      `### Section 4.3 — Supply Sweep, Bandwidth & Notes`,
+      `- **Clipping onset (15 V)**: Vin = ${g('clip_vin')} Vpp → Vout = ${g('clip_vout')} Vpp`,
+      `- **Supply sweep max unclipped Vout**: 10 V → ${g('vs10_vout')} Vpp / 12 V → ${g('vs12_vout')} Vpp / 15 V → ${g('vs15_vout')} Vpp`,
+      `- **Measured -3 dB bandwidth**: f_L = ${g('fl_hz')} Hz (sim: 24.7–27.8 Hz), f_H = ${g('fh_khz')} kHz (sim: ~79 kHz)`,
+      `- **Thermal / Speaker / Files notes**: ${g('notes')}`
+    ].join('\n');
+  }
+
+  function renderLab() {
+    if (!LAB || lab.built) return;
+    lab.built = true;
+
+    const chk = (id, text) => {
+      const on = lab.checks.has(id);
+      return `<label class="lab-chk${on ? ' done' : ''}"><input type="checkbox" data-lchk="${esc(id)}"${on ? ' checked' : ''}><span>${fmt(text)}</span></label>`;
+    };
+
+    // 1. Build Guide (🛠 何を見て組む？)
+    const refsHtml = LAB.refs.map(r => `
+      <div class="lab-ref" style="--bc:${r.color};--bf:${r.fill}">
+        <div class="lab-ref-head"><span class="circ-badge" style="--bc:${r.color};--bf:${r.fill}">#${r.num} ${esc(r.badge)}</span></div>
+        <h3 class="lab-ref-title jp">${esc(r.title)}</h3>
+        <div class="lab-file-links">${r.files.map(f =>
+          f.action === 'circuit'
+            ? `<button type="button" class="help-chip help-study" data-go-circuit="1">${esc(f.label)}</button>`
+            : `<a class="help-chip lab-file-chip" href="${encodeURI(f.path)}" target="_blank" rel="noopener">📄 ${esc(f.label)} ↗</a>`
+        ).join('')}</div>
+        <p class="lab-ref-note jp">${fmt(r.note)}</p>
+      </div>`).join('');
+
+    const pinsHtml = LAB.pins.map(p => `
+      <div class="lab-pin-row">
+        <span class="lab-pin-num" style="background:${p.color}">Pin ${p.pin}</span>
+        <div><b>${esc(p.name)}</b> <small class="jp">（${esc(p.row)}）</small><div class="jp lab-pin-conn">${fmt(p.conn)}</div></div>
+      </div>`).join('');
+
+    const bomRows = LAB.bom.map(b => {
+      const id = 'bom_' + b.id;
+      const on = lab.checks.has(id);
+      const hasPol = b.pol !== '無極性';
+      return `<tr class="${on ? 'done' : ''}">
+        <td><input type="checkbox" data-lchk="${id}"${on ? ' checked' : ''} aria-label="${esc(b.part)} 確認"></td>
+        <td><b>${fmt(b.part)}</b><br><button type="button" class="lab-mini-btn" data-jump-part="${esc(b.id)}">🔌 図で見る</button></td>
+        <td><b>${esc(b.val)}</b><br><small class="jp">${esc(b.kind)}</small></td>
+        <td class="jp">${fmt(b.mark)}</td>
+        <td class="jp${hasPol ? ' lab-pol-warn' : ''}">${fmt(b.pol)}</td>
+        <td class="jp">${fmt(b.conn)}</td>
+      </tr>`;
+    }).join('');
+
+    $('#labBuild').innerHTML = `
+      <p class="intro-note jp">キットを受け取ったら、まず<b>下の 3 つの資料</b>を開いて作業します。特に <code>tda2050.pdf</code> は<b>両電源（Fig. 1）と単電源（Fig. 3）を間違えやすい</b>ので要注意！</p>
+      <div class="lab-warn jp">
+        <strong>⚠ 組み立て前の 2 大トラップ（これだけ絶対回避！）</strong>
+        <ul>
+          <li><b>見る回路図は p.6 の Fig. 3（単電源 M98TDA2050-04）！</b> p.1 / p.4 の Fig. 1（両電源）は部品番号も定数も別物です。</li>
+          <li><b>p.7 表の R4 と R5 はデータシート誤植で逆！</b> 正しくは p.6 Fig. 3 の通り <b>R4 = 680 Ω（C4 と直列で GND へ）</b>、<b>R5 = 22 kΩ（Pin 4 → Pin 2 の帰還）</b>。</li>
+        </ul>
+      </div>
+      <div class="lab-refs">${refsHtml}</div>
+
+      <article class="card tape-green lab-card">
+        <div class="circ-top"><span class="circ-badge" style="--bc:#3f8f5f;--bf:#d3efcd">STEP A · IC の向きとピン番号</span></div>
+        <h2 class="lab-h jp">TDA2050 ピン配置（正面から左→右で 1・2・3・4・5）</h2>
+        <div class="lab-svg-wrap">${drawPinoutSvg()}</div>
+        <div class="lab-pins">${pinsHtml}</div>
+      </article>
+
+      <article class="card lab-card">
+        <div class="circ-top"><span class="circ-badge" style="--bc:#3d6fb4;--bf:#d9e9fb">STEP B · 全 15 部品チェック ＆ 極性・接続先</span></div>
+        <h2 class="lab-h jp">部品一覧（チェックしながら挿すとミスしない）</h2>
+        <p class="intro-note jp">「🔌 図で見る」を押すと回路図タブでその部品が光ります（右下のボタンですぐ戻れます）。</p>
+        <div class="lab-table-wrap">
+          <table class="lab-table">
+            <thead><tr><th>済</th><th>部品</th><th>値・種類</th><th>見分け方・色帯</th><th>極性・向き</th><th>接続先（どこ ↔ どこ）</th></tr></thead>
+            <tbody>${bomRows}</tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card tape-pink lab-card">
+        <div class="circ-top"><span class="circ-badge" style="--bc:#d2554d;--bf:#ffd9d5">STEP C · 電源 ON 前の安全チェック</span></div>
+        <h2 class="lab-h jp">通電前に 6 項目ぜんぶ確認！</h2>
+        <div class="lab-checks">${LAB.prePowerChecks.map(c => chk(c.id, c.text)).join('')}</div>
+      </article>
+    `;
+
+    // 2. Final Report Roadmap (📋 レポート手順)
+    const gradeHtml = LAB.grading.map(g =>
+      `<div class="lab-grade-chip" style="--bc:${g.color}"><b>${esc(g.pct)}</b><span>${esc(g.label)}</span><small class="jp">${esc(g.note)}</small></div>`
+    ).join('');
+
+    const doneHtml = LAB.doneSections.map(d =>
+      `<li><b>${esc(d.sec)}</b> — ${esc(d.desc)}</li>`
+    ).join('');
+
+    const stepsHtml = LAB.roadmap.map(step => `
+      <article class="card lab-step" style="--bc:${step.color}">
+        <div class="lab-step-head">
+          <div class="circ-top">
+            <span class="circ-badge" style="--bc:${step.color};--bf:${step.fill}">${esc(step.tag)}</span>
+            <span class="chip">${esc(step.reportSec)}</span>
+          </div>
+          <span class="lab-step-prog" data-step-prog="${step.id}">0 / ${step.tasks.length}</span>
+        </div>
+        <h3 class="lab-h jp">${esc(step.title)}</h3>
+        <div class="lab-checks">${step.tasks.map(t => chk(t.id, t.text)).join('')}</div>
+        <div class="lab-takehome jp"><b>📦 レポート用に必ず持ち帰るもの：</b>${fmt(step.takeHome)}</div>
+        ${step.tip ? `<div class="hint-note jp">💡 ${fmt(step.tip)}</div>` : ''}
+      </article>`).join('');
+
+    $('#labReport').innerHTML = `
+      <p class="intro-note jp">最終レポートはすでに <code>Final_Report/ECE_2026_Final_Report_Draft.md</code>（Word 版 <code>.docx</code> あり）に<b>第 1〜3 章まで執筆済み</b>です。残りは下の順番で実測データ・写真・LM317 電源を埋めるだけ！</p>
+      <div class="lab-grades">${gradeHtml}</div>
+      <div class="lab-done-box jp">
+        <strong>✅ すでに書けている章（ゼロから書き直さなくてOK）</strong>
+        <ul>${doneHtml}</ul>
+      </div>
+      ${stepsHtml}
+    `;
+
+    // 3. Measurement Log (📝 実測メモ)
+    const inp = (k, ph = '') =>
+      `<input class="lab-in" type="text" inputmode="decimal" data-lval="${k}" value="${esc(lab.log[k] || '')}" placeholder="${esc(ph)}" />`;
+
+    $('#labLog').innerHTML = `
+      <p class="intro-note jp">実験室で測った値をここに入れると<b>ブラウザに自動保存</b>され、利得・dB・負荷平均電力 P<sub>avg</sub> を自動計算します。最後に「📋 Markdown をコピー」を押せば、そのままレポート <code>§4.2 / §4.3</code> に貼れます。</p>
+      <article class="card lab-card">
+        <div class="circ-top"><span class="circ-badge" style="--bc:#3d6fb4;--bf:#d9e9fb">基本条件</span></div>
+        <div class="lab-cond-grid jp">
+          <label><span>電源電圧 V<sub>S</sub> [V]</span> ${inp('vs', '15.0')}</label>
+          <label><span>電流制限 [A]</span> ${inp('ilim', '1.0')}</label>
+          <label><span>負荷抵抗 R<sub>L</sub> 実測 [Ω]</span> ${inp('rl', '6.8')}</label>
+        </div>
+      </article>
+
+      <article class="card tape-green lab-card">
+        <div class="circ-top"><span class="circ-badge" style="--bc:#3f8f5f;--bf:#d3efcd">Session 3 · Report §4.2</span></div>
+        <h2 class="lab-h jp">無信号 DC 電圧 ＆ 1 kHz 動作確認</h2>
+        <div class="lab-table-wrap">
+          <table class="lab-table lab-log-table">
+            <thead><tr><th>測定項目</th><th>理論目安</th><th>ブレッドボード実測</th><th>PCB 実測</th></tr></thead>
+            <tbody>
+              <tr><td class="jp">V<sub>BIAS</sub>（無信号）</td><td data-exp-half>7.50 V</td><td>${inp('bb_vbias', '7.5')}</td><td>${inp('pcb_vbias', '7.5')}</td></tr>
+              <tr><td class="jp">Pin 1 (+IN)</td><td data-exp-half>7.50 V</td><td>${inp('bb_p1', '7.5')}</td><td>${inp('pcb_p1', '7.5')}</td></tr>
+              <tr><td class="jp">Pin 2 (−IN)</td><td data-exp-half>7.50 V</td><td>${inp('bb_p2', '7.5')}</td><td>${inp('pcb_p2', '7.5')}</td></tr>
+              <tr><td class="jp">Pin 4 (OUT / C7 前)</td><td data-exp-half>7.50 V</td><td>${inp('bb_p4', '7.5')}</td><td>${inp('pcb_p4', '7.5')}</td></tr>
+              <tr><td class="jp">負荷両端 DC (C7 後)</td><td>0.00 V</td><td>${inp('bb_load', '0.00')}</td><td>${inp('pcb_load', '0.00')}</td></tr>
+              <tr><td class="jp">1 kHz 入力 V<sub>in</sub> [Vpp]</td><td>0.20 Vpp</td><td>${inp('bb_vin', '0.20')}</td><td>${inp('pcb_vin', '0.20')}</td></tr>
+              <tr><td class="jp">1 kHz 出力 V<sub>out</sub> [Vpp]</td><td>≈ 6.65 Vpp</td><td>${inp('bb_vout', '6.6')}</td><td>${inp('pcb_vout', '6.6')}</td></tr>
+              <tr class="lab-calc-row"><td class="jp">自動計算：電圧利得</td><td>33.2 倍 (30.4 dB)</td><td id="calc_bb_gain">—</td><td id="calc_pcb_gain">—</td></tr>
+              <tr class="lab-calc-row"><td class="jp">自動計算：負荷平均電力</td><td>0.69–0.82 W</td><td id="calc_bb_pwr">—</td><td id="calc_pcb_pwr">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card lab-card">
+        <div class="circ-top"><span class="circ-badge" style="--bc:#e3963e;--bf:#ffe4c6">Session 4–5 · Report §4.3</span></div>
+        <h2 class="lab-h jp">クリッピング・電源電圧変化・−3 dB 帯域幅</h2>
+        <div class="lab-cond-grid jp">
+          <label><span>クリップ開始 V<sub>in</sub> [Vpp]</span> ${inp('clip_vin', '0.35')}</label>
+          <label><span>クリップ開始 V<sub>out</sub> [Vpp]</span> ${inp('clip_vout', '11.5')}</label>
+          <label><span>V<sub>S</sub>=10 V 最大 V<sub>out</sub> [Vpp]</span> ${inp('vs10_vout', '6.9')}</label>
+          <label><span>V<sub>S</sub>=12 V 最大 V<sub>out</sub> [Vpp]</span> ${inp('vs12_vout', '8.9')}</label>
+          <label><span>V<sub>S</sub>=15 V 最大 V<sub>out</sub> [Vpp]</span> ${inp('vs15_vout', '11.9')}</label>
+          <label><span>実測下限 f<sub>L</sub> [Hz]</span> ${inp('fl_hz', '27.8')}</label>
+          <label><span>実測上限 f<sub>H</sub> [kHz]</span> ${inp('fh_khz', '79.0')}</label>
+        </div>
+        <label class="lab-notes-lbl jp">発熱・スピーカー試聴・保存した Excel ファイル名メモ
+          <textarea class="lined lab-notes" data-lval="notes" rows="3" placeholder="例: RL実測6.82Ω、ヒートシンク無しでIC少し熱い、WAV 2kHz綺麗、ファイル名 session3_1khz.csv ...">${esc(lab.log.notes || '')}</textarea>
+        </label>
+        <div class="lab-log-actions">
+          <button type="button" class="btn btn-primary" id="btnCopyLabMd">📋 レポート用 Markdown をコピー</button>
+          <button type="button" class="btn" id="btnClearLabLog">🗑 メモをリセット</button>
+          <span class="lab-copy-msg jp" id="labCopyMsg" aria-live="polite"></span>
+        </div>
+      </article>
+    `;
+
+    // Wire interactions inside #view-lab
+    const view = $('#view-lab');
+    view.addEventListener('click', e => {
+      const seg = e.target.closest('[data-lmode]');
+      if (seg) { setLabSub(seg.dataset.lmode); return; }
+      const goCirc = e.target.closest('[data-go-circuit]');
+      if (goCirc) {
+        state.returnTo = { mode: 'lab', label: '組立＆レポートに戻る' };
+        setMode('circuit');
+        location.hash = 'circuit';
+        return;
+      }
+      const jp = e.target.closest('[data-jump-part]');
+      if (jp) { jumpToCircuitPart(jp.dataset.jumpPart); return; }
+      if (e.target.id === 'btnCopyLabMd') {
+        const md = buildLabMarkdown();
+        const msg = $('#labCopyMsg');
+        const done = ok => { if (msg) msg.textContent = ok ? '✓ コピーしました！そのままレポートに貼れます' : 'コピーできませんでした（ブラウザ権限を確認）'; };
+        const fallback = () => {
+          const ta = document.createElement('textarea');
+          ta.value = md;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          let ok = false;
+          try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+          ta.remove();
+          done(ok);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(md).then(() => done(true), fallback);
+        } else {
+          fallback();
+        }
+        return;
+      }
+      if (e.target.id === 'btnClearLabLog') {
+        if (!confirm('入力した実測メモをすべて消去しますか？')) return;
+        lab.log = {};
+        store.set('ece_nb_lab_log', lab.log);
+        $$('[data-lval]', view).forEach(el => { el.value = ''; });
+        updateLabCalc();
+      }
+    });
+
+    view.addEventListener('change', e => {
+      const cb = e.target.closest('[data-lchk]');
+      if (!cb) return;
+      const id = cb.dataset.lchk;
+      if (cb.checked) lab.checks.add(id); else lab.checks.delete(id);
+      store.set('ece_nb_lab_checks', [...lab.checks]);
+      const row = cb.closest('tr, .lab-chk');
+      if (row) row.classList.toggle('done', cb.checked);
+      updateLabProgress();
+    });
+
+    view.addEventListener('input', e => {
+      const field = e.target.closest('[data-lval]');
+      if (!field) return;
+      lab.log[field.dataset.lval] = field.value;
+      store.set('ece_nb_lab_log', lab.log);
+      updateLabCalc();
+    });
+
+    setLabSub(lab.sub);
+    updateLabProgress();
+    updateLabCalc();
+  }
+
   /* ---------- mode switching ---------- */
   function setMode(mode) {
+    let labSub = null;
+    if (typeof mode === 'string' && mode.startsWith('lab-')) {
+      const s = mode.slice(4);
+      if (['build', 'report', 'log'].includes(s)) labSub = s;
+      mode = 'lab';
+    }
     if (!MODES.includes(mode)) mode = 'circuit';
     state.mode = mode;
     $$('.tab').forEach(t => {
@@ -1437,6 +1863,7 @@
     const quizLike = mode === 'quiz' || mode === 'flash';
     $('#toolbar').hidden = !(quizLike || mode === 'list');
     $('#view-circuit').hidden = mode !== 'circuit';
+    $('#view-lab').hidden = mode !== 'lab';
     $('#view-learn').hidden = mode !== 'learn';
     $('#view-quiz').hidden = !quizLike;
     $('#view-sketch').hidden = mode !== 'sketch';
@@ -1444,6 +1871,7 @@
     $('#view-list').hidden = mode !== 'list';
 
     if (mode === 'circuit') renderCircuit();
+    else if (mode === 'lab') { renderLab(); if (labSub) setLabSub(labSub); }
     else if (mode === 'learn') renderLessons();
     else if (quizLike) renderQuiz();
     else if (mode === 'list') renderList();
